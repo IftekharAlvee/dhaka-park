@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Dhaka Park - Demo</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b2a1b;font-family:Arial,sans-serif;overflow:hidden;touch-action:none}
+  #wrap{position:relative;width:100%;height:100%}
+  canvas{display:block;width:100%;height:100%}
+  #hud{position:absolute;top:8px;left:8px;color:#fff;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px;font-size:14px}
+  #chat{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(520px,94%);background:rgba(0,0,0,.8);color:#fff;border-radius:12px;padding:10px;display:none}
+  #chat .log{max-height:130px;overflow:auto;font-size:14px;margin-bottom:8px}
+  #chat .row{display:flex;gap:6px}
+  #chat input{flex:1;padding:8px;border-radius:8px;border:0;font-size:15px}
+  #chat button{padding:8px 12px;border:0;border-radius:8px;background:#2e9e5b;color:#fff;font-size:14px}
+  #chat button.leave{background:#a33}
+  #gate{position:absolute;inset:0;background:#102010;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
+  #gate button{margin-top:16px;padding:12px 22px;font-size:17px;border:0;border-radius:10px;background:#2e9e5b;color:#fff}
+  #hint{position:absolute;bottom:8px;right:8px;color:#cfe;background:rgba(0,0,0,.4);padding:4px 8px;border-radius:6px;font-size:12px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="hud">Loading...</div>
+  <div id="hint">Arrow keys / WASD or tap to walk. Walk close to someone to chat.</div>
+  <div id="chat">
+    <div class="log" id="log"></div>
+    <div class="row">
+      <input id="msg" placeholder="Say something..." maxlength="120">
+      <button id="send">Send</button>
+      <button class="leave" id="leave">Leave</button>
+    </div>
+  </div>
+  <div id="gate">
+    <h1>Dhaka Park</h1>
+    <p>A small demo city. You get a random role and walk around meeting strangers.</p>
+    <p>This demo is for adults only. Are you 18 or older?</p>
+    <button id="enter">Yes, I am 18+. Enter the park</button>
+  </div>
+</div>
+<script>
+(function(){
+  var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+  var W=1600,H=1000;
+  function resize(){cv.width=cv.clientWidth;cv.height=cv.clientHeight}
+  window.addEventListener('resize',resize);resize();
+
+  var ROLES=['Passerby','Street seller','Police','Tea stall owner','Park visitor','Jogger','Thug (playful)'];
+  var COLORS={'Passerby':'#e8c15a','Street seller':'#e87a3c','Police':'#3c6fe8','Tea stall owner':'#b86a3c','Park visitor':'#7ad17a','Jogger':'#d15ad1','Thug (playful)':'#555'};
+  var NAMES=['Rafi','Nusrat','Tanvir','Mim','Sakib','Tania','Arif','Lamia','Imran','Sadia','Fahim','Rima','Jubayer','Nabila','Shuvo','Mahi'];
+  var LINES=['Hello! Nice weather today.','Have you tried the tea here?','Careful, it is crowded near the gate.','I come here every evening.','Do you know where the pond is?','Assalamu alaikum!','The park is so peaceful.','Selling fresh peanuts, want some?','Stay safe out there.','Just out for a walk.'];
+
+  // Map obstacles (rects) and places
+  var pond={x:700,y:380,w:300,h:200};
+  var stall={x:120,y:120,w:110,h:70};
+  var benches=[{x:400,y:300,w:70,h:20},{x:1100,y:700,w:70,h:20},{x:500,y:760,w:70,h:20},{x:1200,y:260,w:70,h:20}];
+  var trees=[];for(var i=0;i<28;i++){trees.push({x:60+Math.random()*(W-120),y:140+Math.random()*(H-200),r:16+Math.random()*10})}
+  trees=trees.filter(function(t){return !(t.x>pond.x-40&&t.x<pond.x+pond.w+40&&t.y>pond.y-40&&t.y<pond.y+pond.h+40)&&!(t.x<260&&t.y<230)});
+
+  function blocked(x,y){
+    if(x<10||y<90||x>W-10||y>H-10)return true;
+    if(x>pond.x&&x<pond.x+pond.w&&y>pond.y&&y<pond.y+pond.h)return true;
+    if(x>stall.x&&x<stall.x+stall.w&&y>stall.y&&y<stall.y+stall.h)return true;
+    return false;
+  }
+
+  function Person(name,role,isBot){
+    this.name=name;this.role=role;this.bot=isBot;
+    do{this.x=40+Math.random()*(W-80);this.y=110+Math.random()*(H-150)}while(blocked(this.x,this.y));
+    this.tx=this.x;this.ty=this.y;this.wait=0;this.say='';this.sayT=0;this.talking=false;
+  }
+  var people=[];
+  var TOTAL=30;
+  for(var i=0;i<TOTAL;i++){
+    var r=ROLES[Math.floor(Math.random()*ROLES.length)];
+    people.push(new Person(NAMES[i%NAMES.length]+(i>=NAMES.length?(' '+(i+1)):''),r,true));
+  }
+  // The player takes over bot slot 0
+  var me=people[0];me.bot=false;me.name='You';
+  var chatWith=null;
+
+  var keys={};
+  window.addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright'].indexOf(e.key.toLowerCase())>-1)e.preventDefault()});
+  window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
+  var tapT=null;
+  function camOffset(){var ox=me.x-cv.width/2,oy=me.y-cv.height/2;ox=Math.max(0,Math.min(W-cv.width,ox));oy=Math.max(0,Math.min(H-cv.height,oy));if(cv.width>W)ox=-(cv.width-W)/2;if(cv.height>H)oy=-(cv.height-H)/2;return{x:ox,y:oy}}
+  cv.addEventListener('pointerdown',function(e){var o=camOffset();var r=cv.getBoundingClientRect();tapT={x:(e.clientX-r.left)*(cv.width/r.width)+o.x,y:(e.clientY-r.top)*(cv.height/r.height)+o.y}});
+
+  var started=false;
+  document.getElementById('enter').onclick=function(){document.getElementById('gate').style.display='none';started=true};
+
+  var logEl=document.getElementById('log'),chatEl=document.getElementById('chat'),msgEl=document.getElementById('msg');
+  function addLog(who,text){var d=document.createElement('div');d.textContent=who+': '+text;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
+  function openChat(p){chatWith=p;p.talking=true;logEl.innerHTML='';chatEl.style.display='block';addLog(p.name+' ('+p.role+')',LINES[Math.floor(Math.random()*LINES.length)])}
+  function closeChat(){if(chatWith)chatWith.talking=false;chatWith=null;chatEl.style.display='none'}
+  function bad(t){return /https?:|www\./i.test(t)}
+  function sendMsg(){
+    var t=msgEl.value.trim();if(!t||!chatWith)return;msgEl.value='';
+    if(bad(t)){addLog('System','Links are not allowed.');return}
+    addLog('You',t);me.say=t;me.sayT=180;
+    var p=chatWith;
+    setTimeout(function(){if(chatWith===p)addLog(p.name,LINES[Math.floor(Math.random()*LINES.length)])},700+Math.random()*900);
+  }
+  document.getElementById('send').onclick=sendMsg;
+  msgEl.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter')sendMsg()});
+  document.getElementById('leave').onclick=closeChat;
+
+  function update(){
+    if(!started)return;
+    var sp=2.6,dx=0,dy=0;
+    if(keys['arrowleft']||keys['a'])dx=-1;if(keys['arrowright']||keys['d'])dx=1;
+    if(keys['arrowup']||keys['w'])dy=-1;if(keys['arrowdown']||keys['s'])dy=1;
+    if(dx||dy){tapT=null}
+    else if(tapT){var ddx=tapT.x-me.x,ddy=tapT.y-me.y,d=Math.sqrt(ddx*ddx+ddy*ddy);if(d<6)tapT=null;else{dx=ddx/d;dy=ddy/d}}
+    if(dx||dy){var l=Math.sqrt(dx*dx+dy*dy);dx/=l;dy/=l;var nx=me.x+dx*sp,ny=me.y+dy*sp;if(!blocked(nx,me.y))me.x=nx;if(!blocked(me.x,ny))me.y=ny}
+    // bots wander
+    for(var i=1;i<people.length;i++){
+      var p=people[i];if(p.talking)continue;
+      if(p.wait>0){p.wait--}else{
+        var ax=p.tx-p.x,ay=p.ty-p.y,dd=Math.sqrt(ax*ax+ay*ay);
+        if(dd<4){p.wait=60+Math.random()*180;var tx,ty;do{tx=p.x+(Math.random()-.5)*400;ty=p.y+(Math.random()-.5)*300}while(blocked(tx,ty));p.tx=tx;p.ty=ty}
+        else{var bs=p.role==='Jogger'?1.9:1.0;var nx2=p.x+ax/dd*bs,ny2=p.y+ay/dd*bs;if(!blocked(nx2,ny2)){p.x=nx2;p.y=ny2}else{p.tx=p.x;p.ty=p.y}}
+      }
+      if(p.sayT>0)p.sayT--;else if(Math.random()<0.002){p.say=LINES[Math.floor(Math.random()*LINES.length)];p.sayT=200}
+    }
+    if(me.sayT>0)me.sayT--;
+    // find nearest person for chat
+    var near=null,nd=60;
+    for(var j=1;j<people.length;j++){var q=people[j],ex=q.x-me.x,ey=q.y-me.y,ed=Math.sqrt(ex*ex+ey*ey);if(ed<nd){nd=ed;near=q}}
+    if(near&&!chatWith)openChat(near);
+    if(chatWith){var cx=chatWith.x-me.x,cy=chatWith.y-me.y;if(Math.sqrt(cx*cx+cy*cy)>110)closeChat()}
+    document.getElementById('hud').textContent='Role: '+me.role+'  |  People nearby: '+people.filter(function(q){var a=q.x-me.x,b=q.y-me.y;return q!==me&&Math.sqrt(a*a+b*b)<250}).length+'  |  Real players: 1 / '+TOTAL;
+  }
+
+  function draw(){
+    ctx.fillStyle='#2f6b2f';ctx.fillRect(0,0,cv.width,cv.height);
+    var o=camOffset();ctx.save();ctx.translate(-o.x,-o.y);
+    ctx.fillStyle='#3d8a3d';ctx.fillRect(0,90,W,H-90);
+    // road along top edge
+    ctx.fillStyle='#444';ctx.fillRect(0,0,W,90);
+    ctx.fillStyle='#ddd';for(var x=0;x<W;x+=80)ctx.fillRect(x,43,40,4);
+    // paths
+    ctx.fillStyle='#c9b98a';ctx.fillRect(0,480,W,50);ctx.fillRect(760,90,50,H-90);
+    // pond
+    ctx.fillStyle='#3a86c8';ctx.fillRect(pond.x,pond.y,pond.w,pond.h);ctx.strokeStyle='#8cc';ctx.strokeRect(pond.x,pond.y,pond.w,pond.h);
+    // stall
+    ctx.fillStyle='#8b4a1e';ctx.fillRect(stall.x,stall.y,stall.w,stall.h);ctx.fillStyle='#e04040';ctx.fillRect(stall.x-6,stall.y-14,stall.w+12,16);
+    ctx.fillStyle='#fff';ctx.font='12px Arial';ctx.fillText('Cha Stall',stall.x+22,stall.y+42);
+    // benches
+    ctx.fillStyle='#6b4a2b';benches.forEach(function(b){ctx.fillRect(b.x,b.y,b.w,b.h)});
+    // trees
+    trees.forEach(function(t){ctx.fillStyle='#5a3a1a';ctx.fillRect(t.x-3,t.y,6,12);ctx.fillStyle='#1f5a1f';ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,7);ctx.fill()});
+    // people sorted by y
+    var sorted=people.slice().sort(function(a,b){return a.y-b.y});
+    sorted.forEach(function(p){
+      ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y+9,9,4,0,0,7);ctx.fill();
+      ctx.fillStyle=COLORS[p.role];ctx.beginPath();ctx.arc(p.x,p.y,10,0,7);ctx.fill();
+      if(p===me){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke()}
+      ctx.fillStyle='#fff';ctx.font='11px Arial';ctx.textAlign='center';ctx.fillText(p.name,p.x,p.y-16);
+      if(p.say&&p.sayT>0){var w=ctx.measureText(p.say).width+14;ctx.fillStyle='#fff';ctx.fillRect(p.x-w/2,p.y-44,w,18);ctx.fillStyle='#000';ctx.fillText(p.say,p.x,p.y-31)}
+      ctx.textAlign='left';
+    });
+    ctx.restore();
+  }
+  function loop(){update();draw();requestAnimationFrame(loop)}
+  loop();
+})();
+</script>
+</body>
+</html>
