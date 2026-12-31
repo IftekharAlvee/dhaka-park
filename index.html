@@ -3,554 +3,442 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Saint Martin Island - Demo</title>
+<title>Saint Martin Adventure</title>
 <style>
-  html,body{margin:0;height:100%;background:#0a2a44;font-family:Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;background:#06223a;font-family:Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   #wrap{position:relative;width:100%;height:100%}
   canvas#c{display:block;width:100%;height:100%}
   #hud{position:absolute;top:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px;font-size:13px;line-height:1.5;pointer-events:none}
-  #chat{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(560px,96%);background:rgba(0,0,0,.88);color:#fff;border-radius:14px;padding:12px;display:none;z-index:6;box-sizing:border-box}
-  #chat .log{max-height:34vh;overflow:auto;font-size:15px;margin-bottom:8px;-webkit-user-select:text;user-select:text}
-  #chat .row{display:flex;gap:6px;flex-wrap:wrap}
-  #chat input{flex:1;min-width:120px;padding:12px;border-radius:10px;border:0;font-size:16px}
-  #chat button{padding:12px 14px;border:0;border-radius:10px;background:#2e9e5b;color:#fff;font-size:15px}
-  #chat button.leave{background:#a33}
-  #chat button.act{background:#c27c1a}
+  #quest{position:absolute;top:8px;right:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px;font-size:13px;max-width:44%;pointer-events:none}
+  #talk{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(620px,96%);background:rgba(0,0,0,.9);color:#fff;border-radius:14px;padding:12px;display:none;z-index:6;box-sizing:border-box}
+  #talk .who{font-weight:bold;color:#ffd77a;margin-bottom:4px;font-size:14px}
+  #talk .log{max-height:30vh;overflow:auto;font-size:15px;margin-bottom:8px;line-height:1.4;-webkit-user-select:text;user-select:text}
+  #talk .log div{margin-bottom:4px}
+  #talk .row{display:flex;gap:6px;flex-wrap:wrap}
+  #talk .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  #talk .chip{padding:8px 11px;border:1px solid #7fb;border-radius:18px;background:rgba(80,200,140,.15);color:#dfe;font-size:13px}
+  #talk input{flex:1;min-width:120px;padding:12px;border-radius:10px;border:0;font-size:16px}
+  #talk button{padding:12px 14px;border:0;border-radius:10px;background:#2e9e5b;color:#fff;font-size:15px}
+  #talk button.leave{background:#a33}
   #gate{position:absolute;inset:0;background:linear-gradient(#0d4a6e,#082a40);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:9}
   #gate button{margin-top:16px;padding:14px 24px;font-size:18px;border:0;border-radius:12px;background:#2e9e5b;color:#fff}
-  #hint{position:absolute;bottom:8px;right:8px;color:#dff;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px;font-size:12px;max-width:40%;pointer-events:none}
-  #toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:9px 16px;border-radius:12px;font-size:15px;display:none;z-index:4;max-width:80%;text-align:center}
-  #mini{position:absolute;top:8px;right:8px;width:70px;height:150px;background:rgba(0,40,70,.7);border:1px solid #9cd;border-radius:6px;pointer-events:none}
-  #stick{position:absolute;left:18px;bottom:22px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);display:none;z-index:5;touch-action:none}
-  #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid #fff}
-  #useBtn{position:absolute;right:20px;bottom:36px;width:84px;height:84px;border-radius:50%;background:rgba(194,124,26,.85);border:3px solid #fff;color:#fff;font-size:20px;font-weight:bold;display:none;z-index:5;touch-action:none}
-  body.touch #stick,body.touch #useBtn{display:block}
-  body.touch #hint{display:none}
-  body.chatting #stick,body.chatting #useBtn{display:none}
+  #toast{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:9px 16px;border-radius:12px;font-size:15px;display:none;z-index:4;max-width:80%;text-align:center}
+  .tbtn{position:absolute;bottom:26px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.55);color:#fff;font-size:26px;display:none;z-index:5;touch-action:none}
+  #bL{left:16px}#bR{left:96px}
+  #bJ{right:16px;bottom:106px;background:rgba(80,160,255,.3)}
+  #bT{right:16px;background:rgba(194,124,26,.55);font-size:16px;font-weight:bold}
+  body.touch .tbtn{display:block}
+  body.talking .tbtn{display:none}
+  #mapbar{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:min(300px,50%);height:8px;background:rgba(0,0,0,.45);border-radius:4px;pointer-events:none}
+  #mapdot{position:absolute;top:-3px;width:14px;height:14px;border-radius:50%;background:#ffd77a;border:2px solid #fff;margin-left:-7px}
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="c"></canvas>
-  <canvas id="mini" width="70" height="150"></canvas>
   <div id="hud">Loading...</div>
+  <div id="quest"></div>
+  <div id="mapbar"><div id="mapdot"></div></div>
   <div id="toast"></div>
-  <div id="hint">Arrow keys / WASD or tap to walk. Walk close to someone to talk. Press E to use things.</div>
-  <div id="stick"><div id="knob"></div></div>
-  <button id="useBtn">USE</button>
-  <div id="chat">
+  <button class="tbtn" id="bL">&#9664;</button>
+  <button class="tbtn" id="bR">&#9654;</button>
+  <button class="tbtn" id="bJ">JUMP</button>
+  <button class="tbtn" id="bT">TALK</button>
+  <div id="talk">
+    <div class="who" id="who"></div>
     <div class="log" id="log"></div>
+    <div class="chips" id="chips"></div>
     <div class="row">
-      <input id="msg" placeholder="Say something..." maxlength="120">
-      <button id="send">Send</button>
-      <button class="act" id="act" style="display:none">Action</button>
+      <input id="msg" placeholder="Ask anything..." maxlength="120">
+      <button id="send">Ask</button>
       <button class="leave" id="leave">Leave</button>
     </div>
   </div>
   <div id="gate">
-    <h1>Saint Martin Island</h1>
-    <p>A tiny coral island in the Bay of Bengal. You get a random role. Walk the beach, meet strangers, watch the ships come in.</p>
-    <p>This demo is for adults only. Are you 18 or older?</p>
-    <button id="enter">Yes, I am 18+. Step onto the island</button>
+    <h1>Saint Martin Adventure</h1>
+    <p>Walk the whole island from the jetty to Chera Dwip. Meet the people who live and work here, and learn the island as you go.</p>
+    <p>Adults only demo. Are you 18 or older?</p>
+    <button id="enter">Yes, I am 18+. Start walking</button>
   </div>
 </div>
 <script>
 (function(){
   var cv=document.getElementById('c'),ctx=cv.getContext('2d');
-  var mini=document.getElementById('mini'),mctx=mini.getContext('2d');
-  var W=1800,H=4200;
   var isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
   if(isTouch)document.body.classList.add('touch');
-  var ZOOM=1;
-  function resize(){
-    cv.width=cv.clientWidth;cv.height=cv.clientHeight;
-    // on small screens zoom in a little so people are easy to see and tap
-    ZOOM=cv.width<700?1.25:1;
-  }
+  var VH=520; // virtual height of the world
+  var scale=1;
+  function resize(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;scale=cv.height/VH}
   window.addEventListener('resize',resize);resize();
-  var seed=11;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
   function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+  function pick(a){return a[Math.floor(Math.random()*a.length)]}
+  var seed=5;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
 
-  var shape=[[250,900,380],[600,880,420],[1000,860,360],[1500,850,200],[1900,860,70],[2300,870,60],[2700,880,150],[3100,900,300],[3500,920,330],[3850,930,220],[4050,940,110]];
-  function shapeAt(y){
-    if(y<shape[0][0]||y>shape[shape.length-1][0])return null;
-    for(var i=0;i<shape.length-1;i++){var a=shape[i],b=shape[i+1];if(y>=a[0]&&y<=b[0]){var t=(y-a[0])/(b[0]-a[0]);return{cx:a[1]+(b[1]-a[1])*t,hw:a[2]+(b[2]-a[2])*t}}}
-    return null;
-  }
-  function onLand(x,y){var s=shapeAt(y);if(!s)return false;return Math.abs(x-s.cx)<s.hw}
+  // The island is one long strip. WORLD_W is the length from north (left) to south (right).
+  var WORLD_W=9000;
+  var GROUND=400; // y of the walking line
 
-  var JETTY={x:520,y:560,len:260};
-  var BAZAAR={x:760,y:520,w:230,h:160};
-  var HOTELS=[{x:900,y:900,w:90,h:60,n:'Blue Wave Resort'},{x:760,y:1100,w:90,h:60,n:'Coral Guest House'},{x:950,y:1250,w:90,h:60,n:'Sunset Cottage'}];
-  var VILLAGE=[{x:790,y:2750,w:60,h:46},{x:900,y:2800,w:60,h:46},{x:830,y:2900,w:60,h:46},{x:960,y:2950,w:60,h:46},{x:860,y:3050,w:60,h:46}];
-  var STATION={x:800,y:1700,w:80,h:60,n:'Marine Police'};
-  var LIGHTHOUSE={x:880,y:2600};
-  var CHERA={x:940,y:3980};
-  var TIDE_Y=3800;
-  var palms=[];for(var p=0;p<260;p++){var py=300+rnd()*3700,s=shapeAt(py);if(!s)continue;var px=s.cx+(rnd()*2-1)*(s.hw-70);palms.push({x:px,y:py,h:30+rnd()*18})}
-  palms=palms.filter(function(t){return !(t.x>BAZAAR.x-20&&t.x<BAZAAR.x+BAZAAR.w+20&&t.y>BAZAAR.y-20&&t.y<BAZAAR.y+BAZAAR.h+20)});
-  var rocks=[];for(var r=0;r<70;r++){var ry=3300+rnd()*750,s2=shapeAt(ry);if(!s2)continue;rocks.push({x:s2.cx+(rnd()*2-1)*(s2.hw+40),y:ry,r:5+rnd()*9})}
-  var reefs=[];for(var q=0;q<90;q++){var yy=300+rnd()*3800,ss=shapeAt(yy);if(!ss)continue;var side=rnd()<.5?-1:1;reefs.push({x:ss.cx+side*(ss.hw+60+rnd()*90),y:yy,c:['#ff8fa3','#ffc26b','#a98bff','#6be3c9'][Math.floor(rnd()*4)]})}
-  var sparkles=[];for(var sp=0;sp<140;sp++){sparkles.push({x:rnd()*W,y:rnd()*H,ph:rnd()*6})}
-  var foamPts=[];for(var fy=260;fy<=4040;fy+=34){var fs=shapeAt(fy);if(!fs)continue;foamPts.push({y:fy,cx:fs.cx,hw:fs.hw,ph:rnd()*6})}
-  var gulls=[];for(var gi=0;gi<7;gi++){gulls.push({x:rnd()*W,y:300+rnd()*3600,vx:.6+rnd()*.7,ph:rnd()*6})}
-  var flies=[];for(var fi=0;fi<45;fi++){var fy2=500+rnd()*3300,fs2=shapeAt(fy2);if(!fs2)continue;flies.push({x:fs2.cx+(rnd()*2-1)*(fs2.hw-60),y:fy2,ph:rnd()*6})}
+  // Zones along the island, from north to south
+  var ZONES=[
+    {from:0,to:1300,name:'Main jetty and bazaar',sky:['#7fd0f2','#d8f1fb'],ground:'#f1dfa6',kind:'jetty'},
+    {from:1300,to:2900,name:'North beach and resorts',sky:['#6cc3ee','#cfeefa'],ground:'#efd99a',kind:'beach'},
+    {from:2900,to:4100,name:'The narrow waist',sky:['#74c8ef','#d4f0fa'],ground:'#ead594',kind:'waist'},
+    {from:4100,to:5400,name:'Lighthouse trail',sky:['#6fc1ec','#cdecf8'],ground:'#8ec26a',kind:'trail'},
+    {from:5400,to:6900,name:'Fishing village',sky:['#78c9ef','#d6f1fb'],ground:'#e7cf8c',kind:'village'},
+    {from:6900,to:8000,name:'South beach and rocks',sky:['#70c4ee','#d0eefa'],ground:'#e2c988',kind:'rocks'},
+    {from:8000,to:9000,name:'Chera Dwip',sky:['#68bfec','#cbecf8'],ground:'#d9c283',kind:'chera'}
+  ];
+  function zoneAt(x){for(var i=0;i<ZONES.length;i++){if(x>=ZONES[i].from&&x<ZONES[i].to)return ZONES[i]}return ZONES[ZONES.length-1]}
 
-  var ship={x:140,y:420,state:'arriving',timer:0,name:'MV Keari Sindabad'};
-  var trawlers=[{x:260,y:1400,vx:.5,vy:.2},{x:1500,y:2200,vx:-.4,vy:.3},{x:300,y:3000,vx:.35,vy:-.25},{x:1450,y:3600,vx:-.3,vy:-.2}];
-  var tick=0;
-  function tideHigh(){return Math.sin(tick/1800)>0.1}
-  function dayLight(){return .5+.5*Math.sin(tick/2400)}
-
-  var ROLES=['Traveler','Traveler','Traveler','Fisherman','Fish seller','Boat captain','Marine police','Coast guard','Hotel owner','Coconut seller','Local villager'];
-  var SHIRT={'Traveler':'#e85a8a','Fisherman':'#3a7a9a','Fish seller':'#d9a02e','Boat captain':'#ffffff','Marine police':'#2f5fd0','Coast guard':'#c93c3c','Hotel owner':'#8a5ac8','Coconut seller':'#7ab83c','Local villager':'#c9a06b'};
-  var SKIN=['#f1c8a0','#d9a577','#b98059','#8d5a3b'];
-  var NAMES=['Rafi','Nusrat','Tanvir','Mim','Sakib','Tania','Arif','Lamia','Imran','Sadia','Fahim','Rima','Jubayer','Nabila','Shuvo','Mahi','Karim','Salma','Rubel','Anika'];
-  var HOME={'Traveler':[BAZAAR.x+100,BAZAAR.y+200],'Fisherman':[600,600],'Fish seller':[BAZAAR.x+60,BAZAAR.y+190],'Boat captain':[560,570],'Marine police':[STATION.x+40,STATION.y+80],'Coast guard':[JETTY.x+60,JETTY.y+30],'Hotel owner':[HOTELS[0].x+40,HOTELS[0].y+80],'Coconut seller':[880,1000],'Local villager':[880,2900]};
-  var SAYS={
-    'Traveler':['The water here is unreal.','Is this the last ship back today?','I came to see the coral.','Have you been to Chera Dwip yet?'],
-    'Fisherman':['Good catch this morning.','The tide decides everything.','My trawler needs fresh nets.','Hilsa or lobster, take your pick.'],
-    'Fish seller':['Fresh fish! Caught today!','Best price on the island.','Try the grilled lobster nearby.','Dried fish, very tasty!'],
-    'Boat captain':['Ship leaves when the tide is right.','Weather looks calm today.','Mind the reef near the jetty.','Last passengers boarding soon.'],
-    'Marine police':['Please keep the beach clean.','Seen anything suspicious?','No fishing near the reef, please.','Stay safe, the tide comes in fast.'],
-    'Coast guard':['We watch the waters day and night.','Boats must be back before dark.','Life jackets are in the box.','All clear on the northern side.'],
-    'Hotel owner':['Rooms are filling up fast.','Sea view rooms are best.','Breakfast is free for guests.','Welcome to the island!'],
-    'Coconut seller':['Fresh coconut! Cool and sweet!','Just fifty taka a coconut.','Drink it right on the beach.','Want one with a straw?'],
-    'Local villager':['Life is slow here, and I like it.','My family has lived here for years.','Come for tea, stranger.','The turtles come in winter.']
+  // Facts the locals can share. These are general and safe.
+  var FACTS={
+    island:['Saint Martin is a tiny coral island in the Bay of Bengal, the only coral island in Bangladesh. It is about nine kilometres south of the Teknaf peninsula.','The island is long and thin. In the middle it gets so narrow you can nearly see both seas at once.','Locals call the island Narikel Jinjira, which means coconut island.'],
+    chera:['Chera Dwip is the southern tip. At high tide the sea covers the link, so it becomes a separate islet.','Walk to Chera Dwip at low tide, and be back before the tide returns.'],
+    ship:['Ships come from Teknaf, and the trip takes a couple of hours. Check the schedule, the weather can cancel it.','The big passenger ship docks at the jetty in the north. Most visitors arrive that way.'],
+    food:['Fresh coconut and grilled fish are the classics here. You will also find dried fish and seafood.','Ask for the catch of the day. It changes with the tide and the weather.'],
+    reef:['The coral is fragile. Please do not step on it or take shells and coral home.','The reef is why the water is so clear, so we protect it.'],
+    turtle:['Sea turtles come to the island to nest, mostly in the cooler months. Keep lights and noise away from the beach at night.'],
+    tide:['The tide rules everything here. Boats, walks, even the causeway to Chera Dwip.'],
+    life:['Life here is slow and quiet. Fishing and tourism are what most families live on.','Most people on the island fish, farm a little, or run small shops and guest houses.']
   };
-  var PRICES={'Coconut seller':['Fresh coconut',50],'Fish seller':['Grilled fish',150],'Hotel owner':['Cold drink',40]};
 
-  function Person(name,role){
-    this.name=name;this.role=role;
-    var h=HOME[role];this.hx=h[0];this.hy=h[1];
-    var tries=0;do{this.x=this.hx+(Math.random()-.5)*160;this.y=this.hy+(Math.random()-.5)*160;tries++}while(!onLand(this.x,this.y)&&tries<40);
-    if(!onLand(this.x,this.y)){this.x=this.hx;this.y=this.hy}
-    this.tx=this.x;this.ty=this.y;this.wait=0;this.say='';this.sayT=0;this.talking=false;this.bot=true;
-    this.skin=SKIN[Math.floor(Math.random()*SKIN.length)];
-    this.hair=['#1a1a1a','#2b1b10','#4a3020','#111'][Math.floor(Math.random()*4)];
-    this.step=Math.random()*10;this.moving=false;this.face=1;
-  }
-  var people=[],TOTAL=30;
-  for(var n=0;n<TOTAL;n++){people.push(new Person(NAMES[n%NAMES.length]+(n>=NAMES.length?(' '+(n+1)):''),ROLES[Math.floor(Math.random()*ROLES.length)]))}
-  var me=people[0];me.bot=false;me.name='You';me.coins=300;me.inv=[];
-  me.x=BAZAAR.x+100;me.y=BAZAAR.y+200;
-  var chatWith=null;
+  // Locals, each with a place, a personality, topics and a small quest.
+  // x is a position along the island strip.
+  var NPCS=[
+    {id:'captain',name:'Captain Rahim',role:'Ship captain',x:420,color:'#f4f4f4',hat:'cap',topics:['ship','tide','island'],hello:'Welcome aboard the island, traveler. I bring the ship in every day the weather allows.',quest:{id:'q1',ask:'Could you tell the coconut seller that the ship will leave in an hour?',give:null}},
+    {id:'fishseller',name:'Salma Apa',role:'Fish seller',x:900,color:'#e8a03c',hat:'scarf',topics:['food','life','tide'],hello:'Fresh fish, caught this morning! Come, look.',quest:{id:'q2',ask:'Please take this grilled fish to the guest house owner. She ordered it.',give:'Grilled fish'}},
+    {id:'police',name:'Officer Karim',role:'Marine police',x:1800,color:'#2f5fd0',hat:'cap',topics:['reef','tide','island'],hello:'Keep the beach clean and the reef untouched, and we will get along fine.',quest:null},
+    {id:'coconut',name:'Jubayer',role:'Coconut seller',x:2300,color:'#7ab83c',hat:'none',topics:['island','food','life'],hello:'Fresh coconut! The island is named after these, you know.',quest:{id:'q1done',ask:'',give:null}},
+    {id:'hotel',name:'Nabila Begum',role:'Guest house owner',x:2700,color:'#8a5ac8',hat:'scarf',topics:['life','ship','food'],hello:'Welcome to my guest house. Rest a while, the beach is lovely.',quest:{id:'q2done',ask:'',give:null}},
+    {id:'diver',name:'Tanvir',role:'Reef guide',x:3500,color:'#2aa6c4',hat:'none',topics:['reef','turtle','island'],hello:'You can see colours under the water here like nowhere else in the country.',quest:null},
+    {id:'keeper',name:'Old Mr. Hashem',role:'Lighthouse keeper',x:4700,color:'#c9a06b',hat:'cap',topics:['island','tide','turtle'],hello:'I have watched this sea for forty years. Ask me anything.',quest:{id:'q3',ask:'Find three shells on the south beach and bring me one. Look for the sparkles on the sand.',give:null}},
+    {id:'fisher',name:'Rubel',role:'Fisherman',x:5800,color:'#3a7a9a',hat:'cap',topics:['food','tide','life'],hello:'The tide decides if I eat well tonight.',quest:null},
+    {id:'elder',name:'Dadu Karim',role:'Village elder',x:6400,color:'#9a7a5a',hat:'scarf',topics:['island','life','turtle'],hello:'Sit, child. This island has many stories.',quest:null},
+    {id:'child',name:'Mim',role:'Village child',x:6100,color:'#e85a8a',hat:'none',topics:['life','food'],hello:'Do you want to see a crab? They hide in the sand!',quest:null},
+    {id:'ranger',name:'Sadia',role:'Turtle volunteer',x:7400,color:'#4fb58a',hat:'none',topics:['turtle','reef','island'],hello:'Careful where you step. A nest might be right under the sand.',quest:null},
+    {id:'chera',name:'Imran',role:'Chera Dwip guide',x:8400,color:'#c97a3a',hat:'cap',topics:['chera','tide','reef'],hello:'You made it to the end of Bangladesh! Look at that water.',quest:null}
+  ];
 
   // PART TWO BEGINS BELOW
+    // ---- Player and state ----
+  var me={x:200,y:GROUND,vy:0,face:1,step:0,moving:false,onGround:true};
+  var state={coins:100,items:[],shells:0,quests:{},started:false,time:0,met:{}};
+  var keys={},touch={l:false,r:false};
+  var talkWith=null,talkLog=[];
+  var tick=0;
+  NPCS.forEach(function(n){n.y=GROUND;n.face=-1;n.dir=1;n.home=n.x;n.step=Math.random()*9;n.moving=false;n.wait=Math.random()*120;n.talked=0});
 
-    // ---- Controls: keyboard, tap, joystick, use button ----
-  var keys={};
-  var joy={x:0,y:0,active:false};
-  window.addEventListener('keydown',function(e){var k=e.key.toLowerCase();if(e.target&&e.target.id==='msg')return;keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright'].indexOf(k)>-1)e.preventDefault();if(k==='e')useThing()});
-  window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
-  var tapT=null;
-  function camOffset(){
-    var vw=cv.width/ZOOM,vh=cv.height/ZOOM;
-    var ox=me.x-vw/2,oy=me.y-vh/2;
-    ox=clamp(ox,0,Math.max(0,W-vw));oy=clamp(oy,0,Math.max(0,H-vh));
-    return{x:ox,y:oy};
-  }
-  cv.addEventListener('pointerdown',function(e){
-    if(isTouch)return; // touch players use the joystick
-    var o=camOffset();var r=cv.getBoundingClientRect();
-    tapT={x:(e.clientX-r.left)*(cv.width/r.width)/ZOOM+o.x,y:(e.clientY-r.top)*(cv.height/r.height)/ZOOM+o.y};
+  // Shells to find on the south beach (for the lighthouse keeper's quest)
+  var shells=[];for(var s=0;s<5;s++){shells.push({x:6950+s*190+rnd()*60,got:false})}
+  // Crabs that scuttle on the beach for fun
+  var crabs=[];for(var c=0;c<14;c++){crabs.push({x:600+rnd()*8000,dir:rnd()<.5?-1:1,ph:rnd()*6})}
+  // Palms along the island
+  var palms=[];for(var p=0;p<90;p++){palms.push({x:150+p*98+rnd()*50,h:70+rnd()*50,l:rnd()})}
+  var clouds=[];for(var k=0;k<22;k++){clouds.push({x:rnd()*WORLD_W,y:30+rnd()*120,s:.4+rnd()*.5,sp:.04+rnd()*.06})}
+  var birds=[];for(var b=0;b<9;b++){birds.push({x:rnd()*WORLD_W,y:60+rnd()*140,vx:.5+rnd()*.6,ph:rnd()*6})}
+
+  // ---- Controls ----
+  window.addEventListener('keydown',function(e){
+    if(e.target&&e.target.id==='msg')return;
+    var k=e.key.toLowerCase();keys[k]=true;
+    if([' ','arrowup','arrowdown','arrowleft','arrowright'].indexOf(k)>-1)e.preventDefault();
+    if((k==='e'||k==='enter')&&!talkWith)tryTalk();
+    if(k==='escape')closeTalk();
   });
-  // joystick
-  var stick=document.getElementById('stick'),knob=document.getElementById('knob'),useBtn=document.getElementById('useBtn');
-  function joyMove(e){
-    var r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-    var t=e.touches?e.touches[0]:e;
-    var dx=t.clientX-cx,dy=t.clientY-cy,d=Math.sqrt(dx*dx+dy*dy),max=r.width/2-8;
-    if(d>max){dx=dx/d*max;dy=dy/d*max;d=max}
-    knob.style.left=(r.width/2-25+dx)+'px';knob.style.top=(r.height/2-25+dy)+'px';
-    joy.x=dx/max;joy.y=dy/max;joy.active=d>6;
-  }
-  function joyEnd(){joy.x=0;joy.y=0;joy.active=false;knob.style.left='40px';knob.style.top='40px'}
-  stick.addEventListener('touchstart',function(e){e.preventDefault();joyMove(e)},{passive:false});
-  stick.addEventListener('touchmove',function(e){e.preventDefault();joyMove(e)},{passive:false});
-  stick.addEventListener('touchend',function(e){e.preventDefault();joyEnd()},{passive:false});
-  stick.addEventListener('touchcancel',joyEnd);
-  useBtn.addEventListener('touchstart',function(e){e.preventDefault();useThing()},{passive:false});
-  useBtn.addEventListener('click',function(){useThing()});
+  window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
+  function bindBtn(id,fn,fnEnd){var el=document.getElementById(id);el.addEventListener('touchstart',function(e){e.preventDefault();fn()},{passive:false});el.addEventListener('touchend',function(e){e.preventDefault();if(fnEnd)fnEnd()},{passive:false});el.addEventListener('touchcancel',function(){if(fnEnd)fnEnd()});el.addEventListener('mousedown',fn);el.addEventListener('mouseup',function(){if(fnEnd)fnEnd()})}
+  bindBtn('bL',function(){touch.l=true},function(){touch.l=false});
+  bindBtn('bR',function(){touch.r=true},function(){touch.r=false});
+  bindBtn('bJ',function(){jump()});
+  bindBtn('bT',function(){if(!talkWith)tryTalk()});
+  function jump(){if(me.onGround&&!talkWith){me.vy=-9.5;me.onGround=false}}
 
-  var started=false;
-  document.getElementById('enter').onclick=function(){document.getElementById('gate').style.display='none';started=true;toast('You are '+article(me.role)+' '+me.role+'. Explore the island!')};
-  function article(r){return /^[AEIOU]/i.test(r)?'an':'a'}
   var toastEl=document.getElementById('toast'),toastT=0;
-  function toast(t){toastEl.textContent=t;toastEl.style.display='block';toastT=240}
+  function toast(t){toastEl.textContent=t;toastEl.style.display='block';toastT=260}
+  document.getElementById('enter').onclick=function(){document.getElementById('gate').style.display='none';state.started=true;toast('Walk right to explore. Press E near a person to talk.')};
 
-  // ---- Chat ----
-  var logEl=document.getElementById('log'),chatEl=document.getElementById('chat'),msgEl=document.getElementById('msg'),actEl=document.getElementById('act');
-  function addLog(who,text){var d=document.createElement('div');d.textContent=who+': '+text;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
-  function pick(a){return a[Math.floor(Math.random()*a.length)]}
-  function openChat(p){
-    chatWith=p;p.talking=true;logEl.innerHTML='';chatEl.style.display='block';document.body.classList.add('chatting');joyEnd();
-    addLog(p.name+' ('+p.role+')',pick(SAYS[p.role]));
-    if(PRICES[p.role]){actEl.style.display='inline-block';actEl.textContent='Buy '+PRICES[p.role][0]+' ('+PRICES[p.role][1]+' taka)'}else{actEl.style.display='none'}
+  // ---- Talking ----
+  var whoEl=document.getElementById('who'),logEl=document.getElementById('log'),chipsEl=document.getElementById('chips'),msgEl=document.getElementById('msg'),talkEl=document.getElementById('talk');
+  function nearestNPC(){var best=null,bd=110;NPCS.forEach(function(n){var d=Math.abs(n.x-me.x);if(d<bd){bd=d;best=n}});return best}
+  function say(who,text){var d=document.createElement('div');d.innerHTML='<b>'+who+':</b> ';d.appendChild(document.createTextNode(text));logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
+  function typeSay(n,text,cb){
+    var d=document.createElement('div');var bq=document.createElement('b');bq.textContent=n.name+': ';d.appendChild(bq);var sp=document.createElement('span');d.appendChild(sp);logEl.appendChild(d);
+    var i=0;var iv=setInterval(function(){i+=2;sp.textContent=text.slice(0,i);logEl.scrollTop=logEl.scrollHeight;if(i>=text.length){clearInterval(iv);if(cb)cb()}},18);
   }
-  function closeChat(){if(chatWith)chatWith.talking=false;chatWith=null;chatEl.style.display='none';document.body.classList.remove('chatting');chatCool=240}
-  var chatCool=0;
-  function bad(t){return /https?:|www\./i.test(t)}
-  function reply(p,t){
-    var s=t.toLowerCase();
-    if(/hi|hello|salam|hey/.test(s))return pick(['Hello, friend! Welcome to the island.','Assalamu alaikum!','Hey there, enjoying the island?']);
-    if(/price|cost|how much|buy/.test(s)&&PRICES[p.role])return 'The '+PRICES[p.role][0].toLowerCase()+' is '+PRICES[p.role][1]+' taka. Press the button to buy!';
-    if(/tide|chera/.test(s))return tideHigh()?'The tide is high now, the causeway to Chera Dwip is flooded.':'Tide is low, you can walk to Chera Dwip now!';
-    if(/ship|boat|ferry/.test(s))return 'The big ship docks at the jetty in the north. Watch for it!';
-    if(/name|who/.test(s))return 'I am '+p.name+', I work as '+article(p.role)+' '+p.role.toLowerCase()+' here.';
-    if(/police|help|thief|danger/.test(s))return p.role==='Marine police'?'Tell me what happened. I will look into it.':'Find the marine police near the middle of the island.';
-    return pick(SAYS[p.role]);
+  function tryTalk(){
+    var n=nearestNPC();
+    if(!n){toast('Nobody close enough. Walk up to someone.');return}
+    talkWith=n;n.moving=false;document.body.classList.add('talking');talkEl.style.display='block';
+    whoEl.textContent=n.name+' - '+n.role;logEl.innerHTML='';
+    state.met[n.id]=true;
+    var greet=n.talked===0?n.hello:pick(['Back again! What would you like to know?','Good to see you again, friend.','Ask away, I have time.']);
+    n.talked++;
+    typeSay(n,greet,function(){questTalk(n);makeChips(n)});
+  }
+  function closeTalk(){if(!talkWith)return;talkWith=null;talkEl.style.display='none';document.body.classList.remove('talking')}
+  document.getElementById('leave').onclick=closeTalk;
+
+  function makeChips(n){
+    chipsEl.innerHTML='';
+    var opts=[];
+    n.topics.forEach(function(t){opts.push({label:topicLabel(t),topic:t})});
+    opts.push({label:'Who are you?',topic:'who'});
+    opts.forEach(function(o){var b=document.createElement('button');b.className='chip';b.textContent=o.label;b.onclick=function(){ask(n,o.label,o.topic)};chipsEl.appendChild(b)});
+  }
+  function topicLabel(t){return{island:'Tell me about the island',chera:'What is Chera Dwip?',ship:'How do the ships work?',food:'What should I eat?',reef:'Tell me about the reef',turtle:'Any turtles here?',tide:'How does the tide work?',life:'How is life here?'}[t]||t}
+
+  // Remember what each person already told you so they do not repeat
+  var told={};
+  function factFor(n,topic){
+    var list=FACTS[topic]||FACTS.island;
+    var key=n.id+':'+topic;var used=told[key]||0;told[key]=used+1;
+    if(used>=list.length)return pick(['As I said, '+list[0].toLowerCase().charAt(0)+list[0].slice(1),'I have told you most of what I know about that. Ask me something else.']);
+    return list[used];
+  }
+  function guessTopic(s){
+    s=s.toLowerCase();
+    if(/chera|tip|south end|end of/.test(s))return 'chera';
+    if(/ship|ferry|boat|teknaf|come here|reach/.test(s))return 'ship';
+    if(/eat|food|fish|hungry|coconut|lunch|dinner/.test(s))return 'food';
+    if(/reef|coral|dive|snorkel|swim|water/.test(s))return 'reef';
+    if(/turtle|nest|egg/.test(s))return 'turtle';
+    if(/tide|flood|high|low/.test(s))return 'tide';
+    if(/life|live|family|job|work|people|school/.test(s))return 'life';
+    if(/island|name|history|narikel|where|about|bangladesh/.test(s))return 'island';
+    return null;
+  }
+  function ask(n,label,topic,freeText){
+    say('You',label);
+    var t=topic==='who'?'who':topic;
+    setTimeout(function(){
+      var text;
+      if(t==='who'){text='I am '+n.name+', the '+n.role.toLowerCase()+'. '+pick(['I have been here a long time.','I know most people on this island.','Ask me about my work if you like.'])}
+      else if(t){text=factFor(n,t)}
+      else{text=pick(['Hmm, I am not sure about that. Ask me about '+topicLabel(n.topics[0]).toLowerCase()+'.','That is beyond me. Try one of the questions below.','Good question. I do not know much about it, but ask me about the island.'])}
+      typeSay(n,text);
+    },350);
   }
   function sendMsg(){
-    var t=msgEl.value.trim();if(!t||!chatWith)return;msgEl.value='';
-    if(bad(t)){addLog('System','Links are not allowed.');return}
-    addLog('You',t);me.say=t;me.sayT=180;
-    var p=chatWith;
-    setTimeout(function(){if(chatWith===p){var r=reply(p,t);addLog(p.name,r);p.say=r;p.sayT=160}},700+Math.random()*800);
+    var t=msgEl.value.trim();if(!t||!talkWith)return;msgEl.value='';
+    if(/https?:|www\./i.test(t)){say('System','Links are not allowed.');return}
+    var n=talkWith;var topic=guessTopic(t);
+    if(topic&&n.topics.indexOf(topic)<0&&Math.random()<.5)topic=null;
+    ask(n,t,topic,true);
   }
   document.getElementById('send').onclick=sendMsg;
   msgEl.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter')sendMsg()});
-  document.getElementById('leave').onclick=closeChat;
-  actEl.onclick=function(){
-    if(!chatWith||!PRICES[chatWith.role])return;
-    var it=PRICES[chatWith.role];
-    if(me.coins>=it[1]){me.coins-=it[1];me.inv.push(it[0]);addLog('System','You bought '+it[0]+'. Coins left: '+me.coins);toast('Bought '+it[0])}
-    else addLog('System','Not enough coins.');
-  };
-  function useThing(){
-    if(!started||chatWith)return;
-    var inBazaar=me.x>BAZAAR.x&&me.x<BAZAAR.x+BAZAAR.w&&me.y>BAZAAR.y&&me.y<BAZAAR.y+BAZAAR.h+80;
-    if(inBazaar&&(me.role==='Fish seller'||me.role==='Coconut seller'||me.role==='Fisherman')){me.coins+=60;toast('You sold goods. +60 taka');return}
-    var nearJetty=me.x<JETTY.x+JETTY.len+60&&me.y>JETTY.y-60&&me.y<JETTY.y+80;
-    if(nearJetty&&ship.state==='docked'){toast('You boarded the ship for a short ride and came back.');return}
-    if(Math.abs(me.x-(STATION.x+40))<80&&Math.abs(me.y-(STATION.y+40))<90&&me.role==='Marine police'){toast('Patrol report filed. +40 taka');me.coins+=40;return}
-    toast('Nothing to use here.');
-  }
 
-  // ---- Update ----
-  function canWalk(x,y){
-    if(y<300||y>4060)return false;
-    if(x>JETTY.x&&x<JETTY.x+JETTY.len&&y>JETTY.y-14&&y<JETTY.y+14)return true;
-    if(!onLand(x,y))return false;
-    var blockers=[BAZAAR].concat(HOTELS).concat(VILLAGE).concat([STATION]);
-    for(var i=0;i<blockers.length;i++){var b=blockers[i];if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return false}
-    if(y>TIDE_Y&&tideHigh())return false;
-    return true;
+  // ---- Quests ----
+  var QUESTS={
+    q1:{title:'Message from the captain',text:'Tell Jubayer the coconut seller the ship leaves soon.'},
+    q2:{title:'Fish for the guest house',text:'Take the grilled fish to Nabila at the guest house.'},
+    q3:{title:'Shells for the keeper',text:'Find a shell on the south beach and bring one to Old Mr. Hashem.'}
+  };
+  function questTalk(n){
+    var q=state.quests;
+    if(n.id==='captain'&&!q.q1){q.q1='active';toast('New quest: '+QUESTS.q1.title)}
+    if(n.id==='coconut'&&q.q1==='active'){q.q1='done';state.coins+=40;typeSay(n,'The ship leaves soon? Thank you for telling me. Here, forty taka for your trouble.');toast('Quest done. +40 taka')}
+    if(n.id==='fishseller'&&!q.q2){q.q2='active';state.items.push('Grilled fish');toast('New quest: '+QUESTS.q2.title+'. You got grilled fish.')}
+    if(n.id==='hotel'&&q.q2==='active'&&state.items.indexOf('Grilled fish')>-1){q.q2='done';state.items.splice(state.items.indexOf('Grilled fish'),1);state.coins+=60;typeSay(n,'Oh, my grilled fish, wonderful! Here, sixty taka and my thanks.');toast('Quest done. +60 taka')}
+    if(n.id==='keeper'&&!q.q3){q.q3='active';toast('New quest: '+QUESTS.q3.title)}
+    if(n.id==='keeper'&&q.q3==='active'&&state.shells>0){q.q3='done';state.coins+=80;typeSay(n,'A shell from the south beach! I have not seen one in years. Take eighty taka, you have earned it.');toast('Quest done. +80 taka')}
   }
-  function whereAmI(){
-    if(me.x<JETTY.x+JETTY.len+10&&Math.abs(me.y-JETTY.y)<30)return 'Main jetty';
-    if(me.y<900)return 'Bazaar and north beach';
-    if(me.y<1600)return 'Resort coast';
-    if(me.y<2100)return 'Narrow waist (marine police)';
-    if(me.y<2700)return 'Lighthouse trail';
-    if(me.y<3400)return 'Fishing village';
-    if(me.y<3800)return 'South beach and rocks';
-    return 'Chera Dwip';
-  }
-  var wakes=[];
-  function update(){
-    tick++;
-    ship.timer++;
-    if(ship.state==='arriving'){ship.x+=1.2;if(ship.x>=JETTY.x-20){ship.state='docked';ship.timer=0}}
-    else if(ship.state==='docked'){if(ship.timer>900){ship.state='leaving';ship.timer=0}}
-    else if(ship.state==='leaving'){ship.x-=1.2;if(ship.x<-200){ship.x=-200;ship.state='away';ship.timer=0}}
-    else if(ship.state==='away'){if(ship.timer>600){ship.state='arriving';ship.timer=0;ship.x=-100}}
-    if((ship.state==='arriving'||ship.state==='leaving')&&tick%6===0)wakes.push({x:ship.x-70*(ship.state==='arriving'?1:-1),y:JETTY.y-50,a:1,r:6});
-    trawlers.forEach(function(t){t.x+=t.vx;t.y+=t.vy;if(t.x<100||t.x>1700)t.vx=-t.vx;var s=shapeAt(t.y);if(!s||t.y<400||t.y>4000)t.vy=-t.vy;if(s&&Math.abs(t.x-s.cx)<s.hw+40){t.vx=-t.vx;t.x+=t.vx*6}if(tick%10===0)wakes.push({x:t.x-Math.sign(t.vx)*24,y:t.y,a:.8,r:4})});
-    wakes.forEach(function(w){w.a-=.012;w.r+=.25});wakes=wakes.filter(function(w){return w.a>0});
-    gulls.forEach(function(g){g.x+=g.vx;g.y+=Math.sin((tick+g.ph*50)/70)*.5;if(g.x>W+40)g.x=-40});
-    if(toastT>0){toastT--;if(toastT===0)toastEl.style.display='none'}
-    if(chatCool>0)chatCool--;
-    if(!started)return;
-    var sp=2.6,dx=0,dy=0;
-    if(keys['arrowleft']||keys['a'])dx=-1;if(keys['arrowright']||keys['d'])dx=1;
-    if(keys['arrowup']||keys['w'])dy=-1;if(keys['arrowdown']||keys['s'])dy=1;
-    if(joy.active){dx=joy.x;dy=joy.y}
-    if(dx||dy){if(!joy.active)tapT=null}
-    else if(tapT){var ddx=tapT.x-me.x,ddy=tapT.y-me.y,d=Math.sqrt(ddx*ddx+ddy*ddy);if(d<6)tapT=null;else{dx=ddx/d;dy=ddy/d}}
-    me.moving=false;
-    if((dx||dy)&&!chatWith){
-      var l=Math.sqrt(dx*dx+dy*dy);var mag=Math.min(1,l);dx/=l;dy/=l;
-      var nx=me.x+dx*sp*mag,ny=me.y+dy*sp*mag,mv=false;
-      if(canWalk(nx,me.y)){me.x=nx;mv=true}
-      if(canWalk(me.x,ny)){me.y=ny;mv=true}
-      me.moving=mv;if(Math.abs(dx)>.1)me.face=dx>0?1:-1;me.step+=.3;
-    }
-    for(var i=1;i<people.length;i++){
-      var p=people[i];p.moving=false;if(p.talking)continue;
-      if(p.wait>0){p.wait--}else{
-        var ax=p.tx-p.x,ay=p.ty-p.y,dd=Math.sqrt(ax*ax+ay*ay);
-        if(dd<4){
-          p.wait=70+Math.random()*200;
-          var tx,ty,tries=0;do{tx=p.hx+(Math.random()-.5)*360;ty=p.hy+(Math.random()-.5)*300;tries++}while(!canWalk(tx,ty)&&tries<30);
-          if(tries<30){p.tx=tx;p.ty=ty}else{p.tx=p.x;p.ty=p.y}
-        }else{var bs=1.0;var nx2=p.x+ax/dd*bs,ny2=p.y+ay/dd*bs;if(canWalk(nx2,ny2)){p.x=nx2;p.y=ny2;p.moving=true;p.step+=.25;if(Math.abs(ax)>1)p.face=ax>0?1:-1}else{p.tx=p.x;p.ty=p.y}}
-      }
-      if(p.sayT>0)p.sayT--;else if(Math.random()<0.0015){p.say=pick(SAYS[p.role]);p.sayT=200}
-    }
-    if(me.sayT>0)me.sayT--;
-    var near=null,nd=60;
-    for(var j=1;j<people.length;j++){var q=people[j],ex=q.x-me.x,ey=q.y-me.y,ed=Math.sqrt(ex*ex+ey*ey);if(ed<nd){nd=ed;near=q}}
-    if(near&&!chatWith&&chatCool===0)openChat(near);
-    if(chatWith){var cx=chatWith.x-me.x,cy=chatWith.y-me.y;if(Math.sqrt(cx*cx+cy*cy)>110)closeChat()}
-    document.getElementById('hud').innerHTML='Role: <b>'+me.role+'</b><br>Place: '+whereAmI()+'<br>Taka: '+me.coins+' | Tide: '+(tideHigh()?'high':'low')+'<br>Real players: 1 / '+TOTAL;
+  function questText(){
+    var q=state.quests,out=[];
+    Object.keys(QUESTS).forEach(function(k){if(q[k]==='active')out.push('&#9679; '+QUESTS[k].text);else if(q[k]==='done')out.push('&#10003; '+QUESTS[k].title)});
+    return out.length?out.join('<br>'):'Explore the island and talk to people.';
   }
 
   // PART THREE BEGINS BELOW
+    // ---- Activities: things to actually do ----
+  // Spots where USE does something. USE is the E key or the TALK button.
+  var SPOTS=[
+    {id:'fish1',x:640,type:'fishing',label:'Fish from the jetty'},
+    {id:'coco1',x:2050,type:'coconut',label:'Pick a coconut'},
+    {id:'coco2',x:2900,type:'coconut',label:'Pick a coconut'},
+    {id:'photo1',x:1500,type:'photo',label:'Photo: north beach',key:'North beach'},
+    {id:'photo2',x:3400,type:'photo',label:'Photo: the reef',key:'The reef'},
+    {id:'photo3',x:4800,type:'photo',label:'Photo: the lighthouse',key:'The lighthouse'},
+    {id:'photo4',x:8500,type:'photo',label:'Photo: Chera Dwip',key:'Chera Dwip'},
+    {id:'net1',x:6050,type:'net',label:'Help haul the fishing net'},
+    {id:'crab1',x:7600,type:'crab',label:'Watch the crabs'},
+    {id:'swim1',x:1900,type:'swim',label:'Swim in the shallows'}
+  ];
+  SPOTS.forEach(function(s){s.cool=0});
+  state.photos={};state.fishCaught=0;state.coconuts=0;state.progress=null;
+  var doing=null; // a short running activity {type,t,max,label,onDone}
 
-    // ---- Controls: keyboard, tap, joystick, use button ----
-  var keys={};
-  var joy={x:0,y:0,active:false};
-  window.addEventListener('keydown',function(e){var k=e.key.toLowerCase();if(e.target&&e.target.id==='msg')return;keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright'].indexOf(k)>-1)e.preventDefault();if(k==='e')useThing()});
-  window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
-  var tapT=null;
-  function camOffset(){
-    var vw=cv.width/ZOOM,vh=cv.height/ZOOM;
-    var ox=me.x-vw/2,oy=me.y-vh/2;
-    ox=clamp(ox,0,Math.max(0,W-vw));oy=clamp(oy,0,Math.max(0,H-vh));
-    return{x:ox,y:oy};
+  function nearestSpot(){var best=null,bd=70;SPOTS.forEach(function(s){var d=Math.abs(s.x-me.x);if(d<bd&&s.cool<=0){bd=d;best=s}});return best}
+  function startDoing(label,frames,onDone){doing={label:label,t:0,max:frames,onDone:onDone}}
+  function useSpot(s){
+    if(doing)return;
+    if(s.type==='fishing'){
+      startDoing('Fishing... wait for a bite',150,function(){
+        if(Math.random()<.7){state.fishCaught++;state.coins+=20;state.items.push('Fresh fish');toast('You caught a fish! +20 taka')}
+        else toast('Nothing bit this time. Try again.');
+        s.cool=120});
+    }else if(s.type==='coconut'){
+      startDoing('Picking a coconut...',70,function(){state.coconuts++;state.coins+=10;toast('You got a coconut. +10 taka');s.cool=900});
+    }else if(s.type==='photo'){
+      if(state.photos[s.key]){toast('You already took this photo.');return}
+      startDoing('Framing the shot...',60,function(){state.photos[s.key]=true;var n=Object.keys(state.photos).length;toast('Photo saved: '+s.key+' ('+n+'/4)');if(n===4){state.coins+=100;toast('Photo album complete! +100 taka')}});
+    }else if(s.type==='net'){
+      startDoing('Hauling the net with the fishermen...',160,function(){state.coins+=45;toast('Heavy catch! The fishermen thank you. +45 taka');s.cool=1200});
+    }else if(s.type==='crab'){
+      startDoing('Watching the crabs...',90,function(){toast('Tiny crabs scuttle sideways into their holes.');s.cool=600});
+    }else if(s.type==='swim'){
+      startDoing('Cooling off in the shallow water...',100,function(){toast('The water is warm and crystal clear.');s.cool=600});
+    }
   }
-  cv.addEventListener('pointerdown',function(e){
-    if(isTouch)return; // touch players use the joystick
-    var o=camOffset();var r=cv.getBoundingClientRect();
-    tapT={x:(e.clientX-r.left)*(cv.width/r.width)/ZOOM+o.x,y:(e.clientY-r.top)*(cv.height/r.height)/ZOOM+o.y};
-  });
-  // joystick
-  var stick=document.getElementById('stick'),knob=document.getElementById('knob'),useBtn=document.getElementById('useBtn');
-  function joyMove(e){
-    var r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-    var t=e.touches?e.touches[0]:e;
-    var dx=t.clientX-cx,dy=t.clientY-cy,d=Math.sqrt(dx*dx+dy*dy),max=r.width/2-8;
-    if(d>max){dx=dx/d*max;dy=dy/d*max;d=max}
-    knob.style.left=(r.width/2-25+dx)+'px';knob.style.top=(r.height/2-25+dy)+'px';
-    joy.x=dx/max;joy.y=dy/max;joy.active=d>6;
-  }
-  function joyEnd(){joy.x=0;joy.y=0;joy.active=false;knob.style.left='40px';knob.style.top='40px'}
-  stick.addEventListener('touchstart',function(e){e.preventDefault();joyMove(e)},{passive:false});
-  stick.addEventListener('touchmove',function(e){e.preventDefault();joyMove(e)},{passive:false});
-  stick.addEventListener('touchend',function(e){e.preventDefault();joyEnd()},{passive:false});
-  stick.addEventListener('touchcancel',joyEnd);
-  useBtn.addEventListener('touchstart',function(e){e.preventDefault();useThing()},{passive:false});
-  useBtn.addEventListener('click',function(){useThing()});
-
-  var started=false;
-  document.getElementById('enter').onclick=function(){document.getElementById('gate').style.display='none';started=true;toast('You are '+article(me.role)+' '+me.role+'. Explore the island!')};
-  function article(r){return /^[AEIOU]/i.test(r)?'an':'a'}
-  var toastEl=document.getElementById('toast'),toastT=0;
-  function toast(t){toastEl.textContent=t;toastEl.style.display='block';toastT=240}
-
-  // ---- Chat ----
-  var logEl=document.getElementById('log'),chatEl=document.getElementById('chat'),msgEl=document.getElementById('msg'),actEl=document.getElementById('act');
-  function addLog(who,text){var d=document.createElement('div');d.textContent=who+': '+text;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
-  function pick(a){return a[Math.floor(Math.random()*a.length)]}
-  function openChat(p){
-    chatWith=p;p.talking=true;logEl.innerHTML='';chatEl.style.display='block';document.body.classList.add('chatting');joyEnd();
-    addLog(p.name+' ('+p.role+')',pick(SAYS[p.role]));
-    if(PRICES[p.role]){actEl.style.display='inline-block';actEl.textContent='Buy '+PRICES[p.role][0]+' ('+PRICES[p.role][1]+' taka)'}else{actEl.style.display='none'}
-  }
-  function closeChat(){if(chatWith)chatWith.talking=false;chatWith=null;chatEl.style.display='none';document.body.classList.remove('chatting');chatCool=240}
-  var chatCool=0;
-  function bad(t){return /https?:|www\./i.test(t)}
-  function reply(p,t){
-    var s=t.toLowerCase();
-    if(/hi|hello|salam|hey/.test(s))return pick(['Hello, friend! Welcome to the island.','Assalamu alaikum!','Hey there, enjoying the island?']);
-    if(/price|cost|how much|buy/.test(s)&&PRICES[p.role])return 'The '+PRICES[p.role][0].toLowerCase()+' is '+PRICES[p.role][1]+' taka. Press the button to buy!';
-    if(/tide|chera/.test(s))return tideHigh()?'The tide is high now, the causeway to Chera Dwip is flooded.':'Tide is low, you can walk to Chera Dwip now!';
-    if(/ship|boat|ferry/.test(s))return 'The big ship docks at the jetty in the north. Watch for it!';
-    if(/name|who/.test(s))return 'I am '+p.name+', I work as '+article(p.role)+' '+p.role.toLowerCase()+' here.';
-    if(/police|help|thief|danger/.test(s))return p.role==='Marine police'?'Tell me what happened. I will look into it.':'Find the marine police near the middle of the island.';
-    return pick(SAYS[p.role]);
-  }
-  function sendMsg(){
-    var t=msgEl.value.trim();if(!t||!chatWith)return;msgEl.value='';
-    if(bad(t)){addLog('System','Links are not allowed.');return}
-    addLog('You',t);me.say=t;me.sayT=180;
-    var p=chatWith;
-    setTimeout(function(){if(chatWith===p){var r=reply(p,t);addLog(p.name,r);p.say=r;p.sayT=160}},700+Math.random()*800);
-  }
-  document.getElementById('send').onclick=sendMsg;
-  msgEl.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter')sendMsg()});
-  document.getElementById('leave').onclick=closeChat;
-  actEl.onclick=function(){
-    if(!chatWith||!PRICES[chatWith.role])return;
-    var it=PRICES[chatWith.role];
-    if(me.coins>=it[1]){me.coins-=it[1];me.inv.push(it[0]);addLog('System','You bought '+it[0]+'. Coins left: '+me.coins);toast('Bought '+it[0])}
-    else addLog('System','Not enough coins.');
+  // Replace the old tryTalk logic so USE picks a person first, then an activity
+  var oldTryTalk=tryTalk;
+  tryTalk=function(){
+    if(doing)return;
+    var n=nearestNPC();var sp=nearestSpot();
+    if(n&&(!sp||Math.abs(n.x-me.x)<=Math.abs(sp.x-me.x))){oldTryTalk();return}
+    if(sp){useSpot(sp);return}
+    // shells
+    for(var i=0;i<shells.length;i++){var sh=shells[i];if(!sh.got&&Math.abs(sh.x-me.x)<60){sh.got=true;state.shells++;state.coins+=15;toast('You found a shell! +15 taka ('+state.shells+' in your bag)');return}}
+    toast('Nothing to do here. Keep walking.');
   };
-  function useThing(){
-    if(!started||chatWith)return;
-    var inBazaar=me.x>BAZAAR.x&&me.x<BAZAAR.x+BAZAAR.w&&me.y>BAZAAR.y&&me.y<BAZAAR.y+BAZAAR.h+80;
-    if(inBazaar&&(me.role==='Fish seller'||me.role==='Coconut seller'||me.role==='Fisherman')){me.coins+=60;toast('You sold goods. +60 taka');return}
-    var nearJetty=me.x<JETTY.x+JETTY.len+60&&me.y>JETTY.y-60&&me.y<JETTY.y+80;
-    if(nearJetty&&ship.state==='docked'){toast('You boarded the ship for a short ride and came back.');return}
-    if(Math.abs(me.x-(STATION.x+40))<80&&Math.abs(me.y-(STATION.y+40))<90&&me.role==='Marine police'){toast('Patrol report filed. +40 taka');me.coins+=40;return}
-    toast('Nothing to use here.');
-  }
 
   // ---- Update ----
-  function canWalk(x,y){
-    if(y<300||y>4060)return false;
-    if(x>JETTY.x&&x<JETTY.x+JETTY.len&&y>JETTY.y-14&&y<JETTY.y+14)return true;
-    if(!onLand(x,y))return false;
-    var blockers=[BAZAAR].concat(HOTELS).concat(VILLAGE).concat([STATION]);
-    for(var i=0;i<blockers.length;i++){var b=blockers[i];if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return false}
-    if(y>TIDE_Y&&tideHigh())return false;
-    return true;
-  }
-  function whereAmI(){
-    if(me.x<JETTY.x+JETTY.len+10&&Math.abs(me.y-JETTY.y)<30)return 'Main jetty';
-    if(me.y<900)return 'Bazaar and north beach';
-    if(me.y<1600)return 'Resort coast';
-    if(me.y<2100)return 'Narrow waist (marine police)';
-    if(me.y<2700)return 'Lighthouse trail';
-    if(me.y<3400)return 'Fishing village';
-    if(me.y<3800)return 'South beach and rocks';
-    return 'Chera Dwip';
-  }
-  var wakes=[];
   function update(){
     tick++;
-    ship.timer++;
-    if(ship.state==='arriving'){ship.x+=1.2;if(ship.x>=JETTY.x-20){ship.state='docked';ship.timer=0}}
-    else if(ship.state==='docked'){if(ship.timer>900){ship.state='leaving';ship.timer=0}}
-    else if(ship.state==='leaving'){ship.x-=1.2;if(ship.x<-200){ship.x=-200;ship.state='away';ship.timer=0}}
-    else if(ship.state==='away'){if(ship.timer>600){ship.state='arriving';ship.timer=0;ship.x=-100}}
-    if((ship.state==='arriving'||ship.state==='leaving')&&tick%6===0)wakes.push({x:ship.x-70*(ship.state==='arriving'?1:-1),y:JETTY.y-50,a:1,r:6});
-    trawlers.forEach(function(t){t.x+=t.vx;t.y+=t.vy;if(t.x<100||t.x>1700)t.vx=-t.vx;var s=shapeAt(t.y);if(!s||t.y<400||t.y>4000)t.vy=-t.vy;if(s&&Math.abs(t.x-s.cx)<s.hw+40){t.vx=-t.vx;t.x+=t.vx*6}if(tick%10===0)wakes.push({x:t.x-Math.sign(t.vx)*24,y:t.y,a:.8,r:4})});
-    wakes.forEach(function(w){w.a-=.012;w.r+=.25});wakes=wakes.filter(function(w){return w.a>0});
-    gulls.forEach(function(g){g.x+=g.vx;g.y+=Math.sin((tick+g.ph*50)/70)*.5;if(g.x>W+40)g.x=-40});
     if(toastT>0){toastT--;if(toastT===0)toastEl.style.display='none'}
-    if(chatCool>0)chatCool--;
-    if(!started)return;
-    var sp=2.6,dx=0,dy=0;
-    if(keys['arrowleft']||keys['a'])dx=-1;if(keys['arrowright']||keys['d'])dx=1;
-    if(keys['arrowup']||keys['w'])dy=-1;if(keys['arrowdown']||keys['s'])dy=1;
-    if(joy.active){dx=joy.x;dy=joy.y}
-    if(dx||dy){if(!joy.active)tapT=null}
-    else if(tapT){var ddx=tapT.x-me.x,ddy=tapT.y-me.y,d=Math.sqrt(ddx*ddx+ddy*ddy);if(d<6)tapT=null;else{dx=ddx/d;dy=ddy/d}}
-    me.moving=false;
-    if((dx||dy)&&!chatWith){
-      var l=Math.sqrt(dx*dx+dy*dy);var mag=Math.min(1,l);dx/=l;dy/=l;
-      var nx=me.x+dx*sp*mag,ny=me.y+dy*sp*mag,mv=false;
-      if(canWalk(nx,me.y)){me.x=nx;mv=true}
-      if(canWalk(me.x,ny)){me.y=ny;mv=true}
-      me.moving=mv;if(Math.abs(dx)>.1)me.face=dx>0?1:-1;me.step+=.3;
+    clouds.forEach(function(c){c.x+=c.sp;if(c.x>WORLD_W+100)c.x=-100});
+    birds.forEach(function(b){b.x+=b.vx;if(b.x>WORLD_W+40)b.x=-40});
+    crabs.forEach(function(c){c.x+=c.dir*.25;if(Math.random()<.01)c.dir=-c.dir});
+    SPOTS.forEach(function(s){if(s.cool>0)s.cool--});
+    if(!state.started)return;
+    state.time++;
+    // activity progress
+    if(doing){doing.t++;if(doing.t>=doing.max){var cb=doing.onDone;doing=null;cb()}}
+    // player movement
+    var dx=0;
+    if(!talkWith&&!doing){
+      if(keys['arrowleft']||keys['a']||touch.l)dx=-1;
+      if(keys['arrowright']||keys['d']||touch.r)dx=1;
+      if(keys['w']||keys[' ']||keys['arrowup'])jump();
     }
-    for(var i=1;i<people.length;i++){
-      var p=people[i];p.moving=false;if(p.talking)continue;
-      if(p.wait>0){p.wait--}else{
-        var ax=p.tx-p.x,ay=p.ty-p.y,dd=Math.sqrt(ax*ax+ay*ay);
-        if(dd<4){
-          p.wait=70+Math.random()*200;
-          var tx,ty,tries=0;do{tx=p.hx+(Math.random()-.5)*360;ty=p.hy+(Math.random()-.5)*300;tries++}while(!canWalk(tx,ty)&&tries<30);
-          if(tries<30){p.tx=tx;p.ty=ty}else{p.tx=p.x;p.ty=p.y}
-        }else{var bs=1.0;var nx2=p.x+ax/dd*bs,ny2=p.y+ay/dd*bs;if(canWalk(nx2,ny2)){p.x=nx2;p.y=ny2;p.moving=true;p.step+=.25;if(Math.abs(ax)>1)p.face=ax>0?1:-1}else{p.tx=p.x;p.ty=p.y}}
-      }
-      if(p.sayT>0)p.sayT--;else if(Math.random()<0.0015){p.say=pick(SAYS[p.role]);p.sayT=200}
-    }
-    if(me.sayT>0)me.sayT--;
-    var near=null,nd=60;
-    for(var j=1;j<people.length;j++){var q=people[j],ex=q.x-me.x,ey=q.y-me.y,ed=Math.sqrt(ex*ex+ey*ey);if(ed<nd){nd=ed;near=q}}
-    if(near&&!chatWith&&chatCool===0)openChat(near);
-    if(chatWith){var cx=chatWith.x-me.x,cy=chatWith.y-me.y;if(Math.sqrt(cx*cx+cy*cy)>110)closeChat()}
-    document.getElementById('hud').innerHTML='Role: <b>'+me.role+'</b><br>Place: '+whereAmI()+'<br>Taka: '+me.coins+' | Tide: '+(tideHigh()?'high':'low')+'<br>Real players: 1 / '+TOTAL;
+    me.moving=dx!==0;
+    if(dx){me.x+=dx*3.1;me.face=dx;me.step+=.3}
+    me.x=clamp(me.x,40,WORLD_W-40);
+    me.vy+=.5;me.y+=me.vy;
+    if(me.y>=GROUND){me.y=GROUND;me.vy=0;me.onGround=true}
+    // NPCs wander a little near home
+    NPCS.forEach(function(n){
+      if(talkWith===n){n.moving=false;n.face=me.x>n.x?1:-1;return}
+      if(n.wait>0){n.wait--;n.moving=false;return}
+      n.moving=true;n.x+=n.dir*.5;n.face=n.dir;n.step+=.2;
+      if(Math.abs(n.x-n.home)>70){n.dir=-n.dir;n.wait=100+Math.random()*200}
+      else if(Math.random()<.004){n.wait=80+Math.random()*160}
+    });
+    // HUD
+    var z=zoneAt(me.x);
+    var near=nearestNPC(),sp=nearestSpot();
+    var prompt='';
+    if(!talkWith&&!doing){if(near)prompt='<br><b>E: talk to '+near.name+'</b>';else if(sp)prompt='<br><b>E: '+sp.label+'</b>';else{for(var i=0;i<shells.length;i++){if(!shells[i].got&&Math.abs(shells[i].x-me.x)<60){prompt='<br><b>E: pick up the shell</b>';break}}}}
+    document.getElementById('hud').innerHTML='<b>'+z.name+'</b><br>Taka: '+state.coins+' | Shells: '+state.shells+' | Fish: '+state.fishCaught+' | Coconuts: '+state.coconuts+prompt+(doing?'<br>'+doing.label:'');
+    document.getElementById('quest').innerHTML='<b>Journal</b><br>'+questText()+'<br><small>Photos: '+Object.keys(state.photos).length+'/4</small>';
+    document.getElementById('mapdot').style.left=(me.x/WORLD_W*100)+'%';
   }
 
-  // PART THREE BEGINS BELOW
-
-    // ---- Drawing ----
+  // ---- Drawing ----
   function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-  function drawPerson(p){
-    var bob=p.moving?Math.sin(p.step)*2:0,ls=p.moving?Math.sin(p.step)*4:0;
-    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(p.x,p.y+13,9,4,0,0,7);ctx.fill();
-    ctx.fillStyle='#2b2b3a';ctx.fillRect(p.x-5+ls*.5,p.y+4,4,9);ctx.fillRect(p.x+1-ls*.5,p.y+4,4,9);
-    ctx.fillStyle=SHIRT[p.role];rrect(p.x-7,p.y-8+bob,14,15,4);ctx.fill();
-    ctx.fillStyle=p.skin;ctx.beginPath();ctx.arc(p.x,p.y-13+bob,7,0,7);ctx.fill();
-    if(p.role==='Marine police'||p.role==='Coast guard'||p.role==='Boat captain'){ctx.fillStyle=p.role==='Boat captain'?'#fff':'#1b3a8a';ctx.fillRect(p.x-8,p.y-21+bob,16,6)}
-    else if(p.role==='Traveler'){ctx.fillStyle='#f5d142';ctx.beginPath();ctx.ellipse(p.x,p.y-19+bob,11,3,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(p.x,p.y-19+bob,6,Math.PI,0);ctx.fill()}
-    else{ctx.fillStyle=p.hair;ctx.beginPath();ctx.arc(p.x,p.y-15+bob,7,Math.PI,0);ctx.fill()}
-    ctx.fillStyle='#222';ctx.fillRect(p.x-3+p.face,p.y-13+bob,2,2);ctx.fillRect(p.x+1+p.face,p.y-13+bob,2,2);
-    if(p===me){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y+13,13,6,0,0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(p.x,p.y-32);ctx.lineTo(p.x-5,p.y-40);ctx.lineTo(p.x+5,p.y-40);ctx.fill()}
-    ctx.font='11px Arial';ctx.textAlign='center';
-    var label=p.name+(p===me?'':' - '+p.role);
-    var nw=ctx.measureText(label).width+8;
-    ctx.fillStyle='rgba(0,0,0,.55)';rrect(p.x-nw/2,p.y-37+bob,nw,14,4);ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillText(label,p.x,p.y-26+bob);
-    if(p.say&&p.sayT>0){var w=ctx.measureText(p.say).width+16;ctx.fillStyle='#fff';rrect(p.x-w/2,p.y-62+bob,w,20,8);ctx.fill();ctx.beginPath();ctx.moveTo(p.x-4,p.y-42+bob);ctx.lineTo(p.x+4,p.y-42+bob);ctx.lineTo(p.x,p.y-37+bob);ctx.fill();ctx.fillStyle='#000';ctx.fillText(p.say,p.x,p.y-48+bob)}
-    ctx.textAlign='left';
+  function drawPerson(x,y,color,hatKind,face,step,moving,skin,label,isMe){
+    var bob=moving?Math.sin(step)*2:0,ls=moving?Math.sin(step)*5:0;
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y+2,16,5,0,0,7);ctx.fill();
+    ctx.fillStyle='#2b2b3a';ctx.fillRect(x-7+ls*.5,y-22,6,22);ctx.fillRect(x+1-ls*.5,y-22,6,22);
+    ctx.fillStyle=color;rrect(x-11,y-52+bob,22,32,6);ctx.fill();
+    ctx.fillStyle=skin;ctx.beginPath();ctx.arc(x,y-62+bob,10,0,7);ctx.fill();
+    if(hatKind==='cap'){ctx.fillStyle='#1b3a8a';ctx.fillRect(x-11,y-74+bob,22,7);ctx.fillRect(x+(face>0?4:-14),y-69+bob,10,3)}
+    else if(hatKind==='scarf'){ctx.fillStyle='#c0504d';ctx.beginPath();ctx.arc(x,y-65+bob,10,Math.PI,0);ctx.fill()}
+    else{ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(x,y-65+bob,10,Math.PI,0);ctx.fill()}
+    ctx.fillStyle='#222';ctx.fillRect(x-4+face*2,y-63+bob,3,3);ctx.fillRect(x+2+face*2,y-63+bob,3,3);
+    if(label){ctx.font='12px Arial';ctx.textAlign='center';var w=ctx.measureText(label).width+10;ctx.fillStyle='rgba(0,0,0,.55)';rrect(x-w/2,y-96+bob,w,16,5);ctx.fill();ctx.fillStyle=isMe?'#ffd77a':'#fff';ctx.fillText(label,x,y-84+bob);ctx.textAlign='left'}
   }
-  function drawBoat(x,y,big,color,label){
-    var w=big?150:56,h=big?44:20;
-    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(x,y+h*.6,w*.6,h*.3,0,0,7);ctx.fill();
-    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x-w/2,y-h/2);ctx.lineTo(x+w/2-10,y-h/2);ctx.lineTo(x+w/2+14,y);ctx.lineTo(x+w/2-10,y+h/2);ctx.lineTo(x-w/2,y+h/2);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillRect(x-w/4,y-h/2-(big?18:8),w/2,big?18:8);
-    if(big){ctx.fillStyle='#8cd';for(var k=0;k<5;k++)ctx.fillRect(x-w/4+6+k*14,y-h/2-12,8,7);ctx.fillStyle='#c33';ctx.fillRect(x+10,y-h/2-30,10,14);ctx.fillStyle='#000';ctx.font='10px Arial';ctx.textAlign='center';ctx.fillText(label,x-10,y+4);ctx.textAlign='left'}
-    else{ctx.fillStyle='#f5d142';ctx.fillRect(x-w/2+6,y-3,w-18,4)}
+  function drawPalm(x,h,lean,t){
+    var sway=Math.sin((t+x)/60)*3;
+    ctx.strokeStyle='#7a5a2a';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(x,GROUND);ctx.quadraticCurveTo(x+lean*14,GROUND-h/2,x+sway+lean*20,GROUND-h);ctx.stroke();
+    var tx=x+sway+lean*20,ty=GROUND-h;
+    ctx.fillStyle='#2f8f3a';for(var i=0;i<6;i++){var a=-Math.PI+i*Math.PI/5+sway*.02;ctx.beginPath();ctx.ellipse(tx+Math.cos(a)*22,ty+Math.sin(a)*10,26,5,a,0,7);ctx.fill()}
+    ctx.fillStyle='#6b3d1a';ctx.beginPath();ctx.arc(tx-3,ty+5,4,0,7);ctx.arc(tx+4,ty+6,4,0,7);ctx.fill();
   }
-  function shoreStrip(grow,color){ctx.fillStyle=color;ctx.beginPath();var y,s;for(y=250;y<=4050;y+=25){s=shapeAt(y);if(!s)continue;ctx.lineTo(s.cx-s.hw-grow,y)}for(y=4050;y>=250;y-=25){s=shapeAt(y);if(!s)continue;ctx.lineTo(s.cx+s.hw+grow,y)}ctx.closePath();ctx.fill()}
+  function drawSky(z,camX){
+    var g=ctx.createLinearGradient(0,0,0,GROUND-40);g.addColorStop(0,z.sky[0]);g.addColorStop(1,z.sky[1]);ctx.fillStyle=g;ctx.fillRect(camX-50,0,cv.width/scale+100,GROUND);
+    // sun
+    ctx.fillStyle='rgba(255,240,170,.9)';ctx.beginPath();ctx.arc(camX+cv.width/scale*.8,80,36,0,7);ctx.fill();
+    clouds.forEach(function(c){if(c.x<camX-120||c.x>camX+cv.width/scale+120)return;ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(c.x,c.y,60*c.s,20*c.s,0,0,7);ctx.ellipse(c.x+30*c.s,c.y-8*c.s,40*c.s,18*c.s,0,0,7);ctx.ellipse(c.x-30*c.s,c.y-4*c.s,36*c.s,15*c.s,0,0,7);ctx.fill()});
+  }
+  function drawSea(camX){
+    var vw=cv.width/scale;
+    ctx.fillStyle='#2a9fd6';ctx.fillRect(camX-50,GROUND-70,vw+100,70);
+    ctx.fillStyle='rgba(255,255,255,.35)';for(var i=0;i<14;i++){var wx=camX+((i*130+tick*.6)%(vw+100))-50;ctx.fillRect(wx,GROUND-62+Math.sin((tick+i*10)/25)*3+(i%3)*14,40,2)}
+    // sparkles
+    for(var s=0;s<14;s++){var sx=camX+((s*97+tick*.2)%vw);var a=.5+.5*Math.sin(tick/12+s);if(a>.7){ctx.fillStyle='rgba(255,255,255,'+(a-.5)+')';ctx.fillRect(sx,GROUND-58+(s%4)*14,3,3)}}
+  }
+  function drawZone(z,camX){
+    var vw=cv.width/scale;
+    // sand strip
+    ctx.fillStyle=z.ground;ctx.fillRect(camX-50,GROUND,vw+100,VH-GROUND);
+    ctx.fillStyle='rgba(0,0,0,.06)';for(var i=0;i<30;i++){ctx.fillRect(camX+((i*83)%vw),GROUND+8+(i%5)*18,24,2)}
+    // foam line
+    ctx.fillStyle='rgba(255,255,255,.55)';for(var f=0;f<12;f++){var fx=camX+((f*120+tick*.5)%(vw+80))-40;ctx.beginPath();ctx.ellipse(fx,GROUND-2,34,5+Math.sin((tick+f*8)/20)*2,0,0,7);ctx.fill()}
+  }
+  function drawScenery(camX){
+    var vw=cv.width/scale,x0=camX-120,x1=camX+vw+120;
+    // Jetty and ship (north)
+    if(x0<1300){
+      ctx.fillStyle='#8a6a40';ctx.fillRect(40,GROUND-14,420,14);ctx.fillStyle='#5a4228';for(var jx=50;jx<450;jx+=26)ctx.fillRect(jx,GROUND-14,4,40);
+      ctx.fillStyle='#2f5fd0';ctx.beginPath();ctx.moveTo(-40,GROUND-70);ctx.lineTo(300,GROUND-70);ctx.lineTo(340,GROUND-30);ctx.lineTo(-40,GROUND-30);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillRect(40,GROUND-110,200,40);ctx.fillStyle='#8cd';for(var k=0;k<8;k++)ctx.fillRect(52+k*23,GROUND-100,14,12);ctx.fillStyle='#c33';ctx.fillRect(180,GROUND-140,18,30);
+      ctx.fillStyle='#000';ctx.font='bold 13px Arial';ctx.fillText('MV Keari Sindabad',60,GROUND-50);
+      // bazaar stalls
+      for(var s=0;s<4;s++){var sx=720+s*130;ctx.fillStyle='#b5651d';ctx.fillRect(sx,GROUND-90,100,90);for(var st=0;st<5;st++){ctx.fillStyle=st%2?'#fff':'#e04040';ctx.fillRect(sx-4+st*21,GROUND-112,21,24)}ctx.fillStyle='#fff';ctx.font='11px Arial';ctx.fillText(['Fish','Coconut','Tea','Souvenirs'][s],sx+26,GROUND-44)}
+    }
+    // Resorts and guest house (north beach)
+    if(x1>1500&&x0<3000){[1700,2600,2780].forEach(function(bx,i){ctx.fillStyle='#e8d8b8';ctx.fillRect(bx,GROUND-110,150,110);ctx.fillStyle='#c0504d';ctx.fillRect(bx-8,GROUND-128,166,20);ctx.fillStyle='#35527a';ctx.fillRect(bx+20,GROUND-80,30,40);ctx.fillRect(bx+100,GROUND-80,30,40);ctx.fillStyle='#000';ctx.font='11px Arial';ctx.fillText(['Blue Wave Resort','Coral Guest House','Sunset Cottage'][i],bx+10,GROUND-134)})}
+    // Police station
+    if(x1>1700&&x0<2000){ctx.fillStyle='#e9eef7';ctx.fillRect(1850,GROUND-90,90,90);ctx.fillStyle='#2f5fd0';ctx.fillRect(1844,GROUND-106,102,18);ctx.fillStyle='#000';ctx.font='11px Arial';ctx.fillText('Marine Police',1852,GROUND-112)}
+    // Narrow waist: sea on both sides, a hint of the other sea
+    var zn=ZONES[2];if(x1>zn.from&&x0<zn.to){ctx.fillStyle='rgba(42,159,214,.8)';ctx.fillRect(zn.from,GROUND+40,zn.to-zn.from,VH-GROUND-40);ctx.fillStyle='#fff';ctx.font='bold 14px Arial';ctx.fillText('Only about 100 metres wide here',zn.from+300,GROUND+80)}
+    // Lighthouse
+    if(x1>4600&&x0<5000){var lx=4800;ctx.fillStyle='#f5f5f5';ctx.beginPath();ctx.moveTo(lx-26,GROUND);ctx.lineTo(lx+26,GROUND);ctx.lineTo(lx+14,GROUND-220);ctx.lineTo(lx-14,GROUND-220);ctx.fill();ctx.fillStyle='#d33';ctx.fillRect(lx-22,GROUND-80,44,24);ctx.fillRect(lx-18,GROUND-160,36,24);ctx.fillStyle='#ffe28a';ctx.beginPath();ctx.arc(lx,GROUND-232,12,0,7);ctx.fill();var ba=tick/40;ctx.fillStyle='rgba(255,240,160,.18)';ctx.beginPath();ctx.moveTo(lx,GROUND-232);ctx.lineTo(lx+Math.cos(ba-.2)*300,GROUND-232+Math.sin(ba-.2)*300);ctx.lineTo(lx+Math.cos(ba+.2)*300,GROUND-232+Math.sin(ba+.2)*300);ctx.fill()}
+    // Village huts and drying fish
+    if(x1>5500&&x0<6900){[5600,5900,6250,6550].forEach(function(hx){ctx.fillStyle='#a67c52';ctx.fillRect(hx,GROUND-70,90,70);ctx.fillStyle='#6b8e23';ctx.beginPath();ctx.moveTo(hx-10,GROUND-70);ctx.lineTo(hx+45,GROUND-112);ctx.lineTo(hx+100,GROUND-70);ctx.fill();ctx.fillStyle='#4a3018';ctx.fillRect(hx+36,GROUND-44,18,44)});ctx.strokeStyle='#5a3a1a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(6000,GROUND);ctx.lineTo(6000,GROUND-60);ctx.moveTo(6140,GROUND);ctx.lineTo(6140,GROUND-60);ctx.moveTo(6000,GROUND-56);ctx.lineTo(6140,GROUND-56);ctx.stroke();ctx.fillStyle='#c9b27a';for(var df=0;df<6;df++)ctx.fillRect(6008+df*21,GROUND-52,8,20)}
+    // Rocks in the south
+    if(x1>6900){for(var r=0;r<26;r++){var rx=6900+r*44+((r*37)%20),ry=GROUND+((r*13)%20);ctx.fillStyle='#6b6b70';ctx.beginPath();ctx.arc(rx,ry,10+(r%4)*5,Math.PI,0);ctx.fill();ctx.fillStyle='#8a8a90';ctx.beginPath();ctx.arc(rx-3,ry-4,5+(r%3)*2,Math.PI,0);ctx.fill()}}
+    // Chera Dwip sign and low walkway
+    if(x1>8000){ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.fillText('Chera Dwip',8300,GROUND-120);ctx.fillStyle='#d9c283';ctx.fillRect(7950,GROUND,1050,VH-GROUND)}
+    // fishing rod stand at the jetty
+    // Spot markers
+    SPOTS.forEach(function(s){if(s.x<x0||s.x>x1||s.cool>0)return;var bob=Math.sin((tick+s.x)/14)*4;ctx.fillStyle='rgba(255,215,122,.95)';ctx.beginPath();ctx.moveTo(s.x,GROUND-120+bob);ctx.lineTo(s.x-9,GROUND-136+bob);ctx.lineTo(s.x+9,GROUND-136+bob);ctx.fill()});
+    // Shell sparkles
+    shells.forEach(function(sh){if(sh.got||sh.x<x0||sh.x>x1)return;var a=.5+.5*Math.sin(tick/10+sh.x);ctx.fillStyle='rgba(255,255,255,'+a+')';ctx.fillRect(sh.x-2,GROUND+14,5,5);ctx.fillStyle='#f7c6d9';ctx.beginPath();ctx.ellipse(sh.x,GROUND+22,8,5,0,0,7);ctx.fill()});
+    // Crabs
+    crabs.forEach(function(c){if(c.x<x0||c.x>x1)return;var cy=GROUND+26;ctx.fillStyle='#d9533a';ctx.beginPath();ctx.ellipse(c.x,cy,9,5,0,0,7);ctx.fill();ctx.fillRect(c.x-12,cy-6,3,6);ctx.fillRect(c.x+9,cy-6,3,6)});
+    // Palms
+    palms.forEach(function(p){if(p.x<x0||p.x>x1)return;var z=zoneAt(p.x);if(z.kind==='waist'&&p.l<.5)return;drawPalm(p.x,p.h,p.l-.5,tick)});
+    // Birds
+    birds.forEach(function(b){if(b.x<x0||b.x>x1)return;var fl=Math.sin(tick/6+b.ph)*5;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x-9,b.y+fl);ctx.quadraticCurveTo(b.x-4,b.y-5,b.x,b.y);ctx.quadraticCurveTo(b.x+4,b.y-5,b.x+9,b.y+fl);ctx.stroke()});
+  }
 
   function draw(){
-    var day=dayLight();
-    ctx.fillStyle='#0f6fa8';ctx.fillRect(0,0,cv.width,cv.height);
-    var o=camOffset();
-    ctx.save();ctx.scale(ZOOM,ZOOM);ctx.translate(-o.x,-o.y);
-    var vx0=o.x-40,vx1=o.x+cv.width/ZOOM+40,vy0=o.y-80,vy1=o.y+cv.height/ZOOM+80;
-    function vis(x,y){return x>vx0&&x<vx1&&y>vy0&&y<vy1}
-    // sea
-    ctx.fillStyle='#1286c4';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='rgba(255,255,255,.07)';for(var wy=0;wy<H;wy+=60){ctx.fillRect(0,wy+Math.sin((tick+wy)/40)*6,W,2)}
-    // sparkles on the water
-    sparkles.forEach(function(s){if(!vis(s.x,s.y))return;var a=.5+.5*Math.sin(tick/20+s.ph);if(a>.75){ctx.fillStyle='rgba(255,255,255,'+(a-.6)+')';ctx.fillRect(s.x,s.y,3,3);ctx.fillRect(s.x-2,s.y+1,7,1)}});
-    reefs.forEach(function(r){if(!vis(r.x,r.y))return;ctx.fillStyle=r.c;ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(r.x,r.y,5,0,7);ctx.fill();ctx.globalAlpha=1});
-    // island rings
-    shoreStrip(70,'#37b1d6');shoreStrip(30,'#7fd6e0');shoreStrip(0,'#f1dfa6');
-    // animated foam along the shore
-    foamPts.forEach(function(f){if(!vis(f.cx,f.y))return;var wv=Math.sin(tick/30+f.ph)*5;ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(f.cx-f.hw-6+wv,f.y,6,10,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(f.cx+f.hw+6-wv,f.y,6,10,0,0,7);ctx.fill()});
-    // grass interior
-    ctx.fillStyle='#4aa84b';ctx.beginPath();var yy,sh;for(yy=250;yy<=4050;yy+=25){sh=shapeAt(yy);if(!sh)continue;ctx.lineTo(sh.cx-sh.hw+45,yy)}for(yy=4050;yy>=250;yy-=25){sh=shapeAt(yy);if(!sh)continue;ctx.lineTo(sh.cx+sh.hw-45,yy)}ctx.closePath();ctx.fill();
-    rocks.forEach(function(r){if(!vis(r.x,r.y))return;ctx.fillStyle='#6b6b70';ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,7);ctx.fill();ctx.fillStyle='#8a8a90';ctx.beginPath();ctx.arc(r.x-2,r.y-2,r.r*.6,0,7);ctx.fill()});
-    if(tideHigh()){ctx.fillStyle='rgba(20,120,190,.55)';ctx.fillRect(0,TIDE_Y,W,260)}
-    // footpath
-    ctx.strokeStyle='#d8c9a0';ctx.lineWidth=16;ctx.lineCap='round';ctx.beginPath();var first=true;for(var py=500;py<=3900;py+=40){var ps=shapeAt(py);if(!ps)continue;if(first){ctx.moveTo(ps.cx,py);first=false}else ctx.lineTo(ps.cx,py)}ctx.stroke();
-    // wakes behind boats
-    wakes.forEach(function(w){ctx.strokeStyle='rgba(255,255,255,'+w.a*.6+')';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(w.x,w.y,w.r*1.6,w.r,0,0,7);ctx.stroke()});
-    // jetty
-    ctx.fillStyle='#8a6a40';ctx.fillRect(JETTY.x,JETTY.y-14,JETTY.len,28);
-    ctx.fillStyle='#5a4228';for(var jx=JETTY.x;jx<JETTY.x+JETTY.len;jx+=20)ctx.fillRect(jx,JETTY.y-14,3,28);
-    // bazaar
-    ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(BAZAAR.x+5,BAZAAR.y+BAZAAR.h-4,BAZAAR.w,10);
-    ctx.fillStyle='#b5651d';ctx.fillRect(BAZAAR.x,BAZAAR.y,BAZAAR.w,BAZAAR.h);
-    for(var bs=0;bs<8;bs++){ctx.fillStyle=bs%2?'#fff':'#e04040';ctx.fillRect(BAZAAR.x-4+bs*30,BAZAAR.y-16,30,20)}
-    ctx.fillStyle='#fff';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText('Island Bazaar',BAZAAR.x+BAZAAR.w/2,BAZAAR.y+BAZAAR.h/2);ctx.textAlign='left';
-    HOTELS.forEach(function(h){ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(h.x+4,h.y+h.h-3,h.w,8);ctx.fillStyle='#e8d8b8';ctx.fillRect(h.x,h.y,h.w,h.h);ctx.fillStyle='#c0504d';ctx.fillRect(h.x-4,h.y-12,h.w+8,14);ctx.fillStyle='#35527a';ctx.fillRect(h.x+10,h.y+18,16,20);ctx.fillRect(h.x+h.w-26,h.y+18,16,20);ctx.fillStyle='#000';ctx.font='10px Arial';ctx.textAlign='center';ctx.fillText(h.n,h.x+h.w/2,h.y-16);ctx.textAlign='left'});
-    VILLAGE.forEach(function(h){ctx.fillStyle='#a67c52';ctx.fillRect(h.x,h.y,h.w,h.h);ctx.fillStyle='#6b8e23';ctx.beginPath();ctx.moveTo(h.x-6,h.y);ctx.lineTo(h.x+h.w/2,h.y-20);ctx.lineTo(h.x+h.w+6,h.y);ctx.closePath();ctx.fill();ctx.fillStyle='#4a3018';ctx.fillRect(h.x+h.w/2-6,h.y+20,12,h.h-20);
-      // chimney smoke
-      for(var sm=0;sm<3;sm++){var st=((tick/2+sm*20)%60);ctx.fillStyle='rgba(220,220,220,'+(.5-st/130)+')';ctx.beginPath();ctx.arc(h.x+h.w-8+Math.sin(st/10)*4,h.y-18-st,4+st/12,0,7);ctx.fill()}});
-    ctx.fillStyle='#e9eef7';ctx.fillRect(STATION.x,STATION.y,STATION.w,STATION.h);ctx.fillStyle='#2f5fd0';ctx.fillRect(STATION.x-4,STATION.y-12,STATION.w+8,14);ctx.fillStyle='#000';ctx.font='10px Arial';ctx.textAlign='center';ctx.fillText(STATION.n,STATION.x+STATION.w/2,STATION.y-16);ctx.textAlign='left';
-    // lighthouse with a sweeping beam
-    ctx.fillStyle='#f5f5f5';ctx.beginPath();ctx.moveTo(LIGHTHOUSE.x-14,LIGHTHOUSE.y+40);ctx.lineTo(LIGHTHOUSE.x+14,LIGHTHOUSE.y+40);ctx.lineTo(LIGHTHOUSE.x+8,LIGHTHOUSE.y-50);ctx.lineTo(LIGHTHOUSE.x-8,LIGHTHOUSE.y-50);ctx.fill();ctx.fillStyle='#d33';ctx.fillRect(LIGHTHOUSE.x-12,LIGHTHOUSE.y-10,24,12);ctx.fillRect(LIGHTHOUSE.x-9,LIGHTHOUSE.y-34,18,10);
-    var ba=tick/40;ctx.fillStyle='rgba(255,240,160,'+(.1+(1-day)*.25)+')';ctx.beginPath();ctx.moveTo(LIGHTHOUSE.x,LIGHTHOUSE.y-56);ctx.lineTo(LIGHTHOUSE.x+Math.cos(ba-.18)*260,LIGHTHOUSE.y-56+Math.sin(ba-.18)*260);ctx.lineTo(LIGHTHOUSE.x+Math.cos(ba+.18)*260,LIGHTHOUSE.y-56+Math.sin(ba+.18)*260);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#ffe28a';ctx.beginPath();ctx.arc(LIGHTHOUSE.x,LIGHTHOUSE.y-56,8,0,7);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText('Chera Dwip',CHERA.x,CHERA.y-30);ctx.textAlign='left';
-    // palms
-    palms.forEach(function(t){if(!vis(t.x,t.y))return;var sway=Math.sin((tick+t.x)/50)*2;ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(t.x+6,t.y+4,12,4,0,0,7);ctx.fill();ctx.strokeStyle='#7a5a2a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(t.x,t.y);ctx.lineTo(t.x+sway,t.y-t.h);ctx.stroke();ctx.fillStyle='#2f8f3a';for(var lf=0;lf<5;lf++){var ang=lf*1.26+sway*.05;ctx.beginPath();ctx.ellipse(t.x+sway+Math.cos(ang)*9,t.y-t.h+Math.sin(ang)*5,10,3,ang,0,7);ctx.fill()}ctx.fillStyle='#6b3d1a';ctx.beginPath();ctx.arc(t.x+sway,t.y-t.h+3,3,0,7);ctx.fill()});
-    if(ship.state!=='away')drawBoat(ship.x,JETTY.y-50,true,'#2f5fd0',ship.name);
-    trawlers.forEach(function(t){drawBoat(t.x,t.y,false,'#b8683a','')});
-    people.slice().sort(function(a,b){return a.y-b.y}).forEach(function(p){if(vis(p.x,p.y))drawPerson(p)});
-    // seagulls
-    gulls.forEach(function(g){if(!vis(g.x,g.y))return;var fl=Math.sin(tick/6+g.ph)*5;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(g.x-9,g.y+fl);ctx.quadraticCurveTo(g.x-4,g.y-5,g.x,g.y);ctx.quadraticCurveTo(g.x+4,g.y-5,g.x+9,g.y+fl);ctx.stroke()});
-    // fireflies at night
-    if(day<.45){flies.forEach(function(f){if(!vis(f.x,f.y))return;var a=.5+.5*Math.sin(tick/15+f.ph);ctx.fillStyle='rgba(255,240,120,'+a*(.6-day)+')';ctx.beginPath();ctx.arc(f.x+Math.sin(tick/50+f.ph)*8,f.y+Math.cos(tick/60+f.ph)*6,2.5,0,7);ctx.fill()})}
+    var vw=cv.width/scale;
+    var camX=clamp(me.x-vw/2,0,WORLD_W-vw);
+    var z=zoneAt(me.x);
+    ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#06223a';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.save();ctx.scale(scale,scale);ctx.translate(-camX,0);
+    drawSky(z,camX);drawSea(camX);drawZone(z,camX);drawScenery(camX);
+    NPCS.forEach(function(n){if(n.x<camX-80||n.x>camX+vw+80)return;drawPerson(n.x,n.y,n.color,n.hat,n.face,n.step,n.moving,'#c99a6a',n.name,false);
+      if(!state.met[n.id]){var bob=Math.sin((tick+n.x)/12)*3;ctx.fillStyle='#ffd77a';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.fillText('!',n.x,n.y-104+bob);ctx.textAlign='left'}});
+    drawPerson(me.x,me.y,'#e85a8a','hat',me.face,me.step,me.moving,'#d9a577','You',true);
+    // activity progress bar
+    if(doing){var pw=70,pr=doing.t/doing.max;ctx.fillStyle='rgba(0,0,0,.6)';rrect(me.x-pw/2,me.y-112,pw,10,5);ctx.fill();ctx.fillStyle='#ffd77a';rrect(me.x-pw/2,me.y-112,pw*pr,10,5);ctx.fill()}
     ctx.restore();
-    // warm sunset glow when the light is in between, dark blue at night
-    var dark=1-day;
-    if(day>.3&&day<.75){ctx.fillStyle='rgba(255,140,60,'+(.18*(1-Math.abs(day-.52)/.23))+')';ctx.fillRect(0,0,cv.width,cv.height)}
-    ctx.fillStyle='rgba(10,20,60,'+(dark*.5)+')';ctx.fillRect(0,0,cv.width,cv.height);
-    // minimap
-    mctx.clearRect(0,0,70,150);mctx.fillStyle='rgba(18,134,196,.9)';mctx.fillRect(0,0,70,150);
-    mctx.fillStyle='#d8c98a';mctx.beginPath();var my,ms;for(my=250;my<=4050;my+=60){ms=shapeAt(my);if(!ms)continue;mctx.lineTo((ms.cx-ms.hw)/W*70,my/H*150)}for(my=4050;my>=250;my-=60){ms=shapeAt(my);if(!ms)continue;mctx.lineTo((ms.cx+ms.hw)/W*70,my/H*150)}mctx.closePath();mctx.fill();
-    mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(me.x/W*70,me.y/H*150,3,0,7);mctx.fill();
-    mctx.fillStyle='#f55';people.forEach(function(q){if(q!==me){mctx.fillRect(q.x/W*70-1,q.y/H*150-1,2,2)}});
+    // warm light at the edges
+    var g=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.height*.5,cv.width/2,cv.height/2,cv.width*.7);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,20,40,.3)');ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
   }
   function loop(){update();draw();requestAnimationFrame(loop)}
   loop();
