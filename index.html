@@ -226,6 +226,7 @@
 
   var toastEl=document.getElementById('toast'),toastT=0;
   function toast(t){toastEl.textContent=t;toastEl.style.display='block';toastT=260}
+  cv.addEventListener('pointerdown',function(){if(snork)snorkelHit()});
   document.getElementById('enter').onclick=function(){document.getElementById('gate').style.display='none';state.started=true;toast('Walk in any direction. Press E or USE near a person or a gold marker.')};
 
   // ---------- Talking ----------
@@ -289,7 +290,14 @@
     {x:1050,y:5900,type:'net',label:'Help the fishermen haul a net'},
     {x:1200,y:7000,type:'crab',label:'Watch the crabs'},
     {x:620,y:1900,type:'swim',label:'Cool off in the shallows'},
-    {x:1180,y:2600,type:'van',label:'Ride the hand-pulled van to the neck (5 taka)'}
+    {x:1180,y:2600,type:'van',label:'Ride the hand-pulled van to the neck (5 taka)'},
+    {x:480,y:1750,type:'snorkel',label:'Go snorkeling at the reef'},
+    {x:1700,y:6000,type:'snorkel',label:'Go snorkeling at the reef'},
+    {x:1225,y:8020,type:'tidewalk',label:'Walk the causeway to Chera Dwip (low tide only)'},
+    {x:1180,y:7480,type:'turtle',label:'Watch over the turtle nest (night only)'},
+    {x:1020,y:780,type:'cook',label:'Help cook at the seafood grill'},
+    {x:1280,y:640,type:'trade',label:'Trade coconuts at the bazaar'},
+    {x:620,y:660,type:'boat',label:'Take a boat trip around the island (40 taka)'}
   ];
   SPOTS.forEach(function(s){s.cool=0});
   function nearestSpot(){var best=null,bd=70;SPOTS.forEach(function(s){var d=Math.hypot(s.x-me.x,s.y-me.y);if(d<bd&&s.cool<=0){bd=d;best=s}});return best}
@@ -302,8 +310,31 @@
     else if(s.type==='net'){startDoing('Hauling the net with the fishermen...',160,function(){state.coins+=45;toast('Heavy catch! They thank you. +45 taka');s.cool=1200})}
     else if(s.type==='crab'){startDoing('Watching the crabs...',90,function(){toast('Tiny crabs scuttle sideways into their holes.');s.cool=600})}
     else if(s.type==='swim'){startDoing('Cooling off in the shallow water...',100,function(){toast('The water is warm and crystal clear.');s.cool=600})}
+    else if(s.type==='snorkel'){startSnorkel(s)}
+    else if(s.type==='tidewalk'){if(tideHigh()){toast('The causeway is under water. Wait for low tide.');return}startDoing('Walking the causeway to Chera Dwip...',170,function(){me.x=1230;me.y=8450;state.cheraTimer=1500;toast('You reached Chera Dwip. You have about 25 seconds before the tide returns!');s.cool=300})}
+    else if(s.type==='turtle'){if(dayLight()>.4){toast('Turtles nest at night. Come back after dark.');return}startDoing('Quietly watching the nest in the dark...',200,function(){state.coins+=70;state.turtlesSaved=(state.turtlesSaved||0)+1;toast('Baby turtles reach the sea safely! +70 taka');s.cool=1800})}
+    else if(s.type==='cook'){startDoing('Helping at the seafood grill...',130,function(){state.coins+=35;toast('The cook pays you for helping. +35 taka');s.cool=700})}
+    else if(s.type==='trade'){doTrade(s)}
+    else if(s.type==='boat'){if(state.coins<40){toast('Not enough taka.');return}startDoing('The boat circles the island...',260,function(){state.coins-=40;state.boatTrip=true;me.x=640;me.y=660;toast('What a view of the whole island! -40 taka');s.cool=900})}
     else if(s.type==='van'){if(state.coins<5){toast('Not enough taka.');return}startDoing('Riding the van along the lane...',120,function(){state.coins-=5;me.x=1160;me.y=3300;toast('You arrive at the narrow neck. -5 taka')})}}
-  function useThing(){if(doing||talkWith)return;var n=nearestNPC(),sp=nearestSpot();
+  // ---- Snorkeling mini game: spot fish and coral by pressing E when a shape passes the middle ----
+  var snork=null;
+  function startSnorkel(s){
+    if(doing||snork)return;
+    snork={t:0,max:900,items:[],found:0,spot:s,score:0};
+    for(var i=0;i<12;i++)snork.items.push({x:Math.random()*100,y:20+Math.random()*60,v:.1+Math.random()*.15,kind:pick(['fish','fish','coral','turtle']),got:false});
+    toast('Snorkeling! Tap or press E when a fish or coral is in the middle ring.');
+  }
+  function snorkelHit(){
+    if(!snork)return;
+    for(var i=0;i<snork.items.length;i++){var it=snork.items[i];if(!it.got&&Math.abs(it.x-50)<8&&Math.abs(it.y-50)<18){it.got=true;snork.found++;snork.score+=it.kind==='turtle'?3:1;return}}
+  }
+  // ---- Trading: buy coconuts cheap in the grove, sell to visitors at the bazaar ----
+  function doTrade(s){
+    if(state.coconuts>0){var earn=state.coconuts*28;state.coins+=earn;toast('You sold '+state.coconuts+' coconuts to visitors. +'+earn+' taka');state.coconuts=0;s.cool=200}
+    else{if(state.coins<20){toast('You need 20 taka to buy coconuts to trade.');return}state.coins-=20;state.coconuts+=3;toast('You bought 3 coconuts for 20 taka. Come back and sell them.');s.cool=100}
+  }
+  function useThing(){if(snork){snorkelHit();return}if(doing||talkWith)return;var n=nearestNPC(),sp=nearestSpot();
     if(n&&(!sp||Math.hypot(n.x-me.x,n.y-me.y)<=Math.hypot(sp.x-me.x,sp.y-me.y))){openTalk(n);return}
     if(sp){useSpot(sp);return}
     for(var i=0;i<shells.length;i++){var sh=shells[i];if(!sh.got&&Math.hypot(sh.x-me.x,sh.y-me.y)<50){sh.got=true;state.shells++;state.coins+=15;toast('You found a shell! +15 taka');return}}
@@ -335,6 +366,8 @@
     SPOTS.forEach(function(s){if(s.cool>0)s.cool--});
     if(!state.started)return;
     if(doing){doing.t++;if(doing.t>=doing.max){var fn=doing.fn;doing=null;fn()}}
+    if(snork){snork.t++;snork.items.forEach(function(it){it.x+=it.v;if(it.x>110)it.x=-10});if(snork.t>=snork.max){var gain=snork.score*12;state.coins+=gain;var sc=snork.found;snork=null;toast('Snorkel over. You spotted '+sc+' things! +'+gain+' taka')}}
+    if(state.cheraTimer>0){state.cheraTimer--;if(state.cheraTimer===0&&tideHigh()&&me.y>TIDE_Y){me.x=1200;me.y=7900;toast('The tide came back! A boatman carried you back across.')}}
     var dx=0,dy=0;
     if(!talkWith&&!doing){
       if(keys['arrowleft']||keys['a'])dx=-1;if(keys['arrowright']||keys['d'])dx=1;
@@ -458,6 +491,16 @@
     gulls.forEach(function(g){if(!vis(g.x,g.y))return;var fl=Math.sin(tick/6+g.ph)*5;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(g.x-9,g.y+fl);ctx.quadraticCurveTo(g.x-4,g.y-5,g.x,g.y);ctx.quadraticCurveTo(g.x+4,g.y-5,g.x+9,g.y+fl);ctx.stroke()});
     if(doing){var pw=70,pr=doing.t/doing.max;ctx.fillStyle='rgba(0,0,0,.6)';rrect(me.x-pw/2,me.y-74,pw,9,4);ctx.fill();ctx.fillStyle='#ffd77a';rrect(me.x-pw/2,me.y-74,pw*pr,9,4);ctx.fill()}
     ctx.restore();
+    // snorkeling view: an underwater screen on top of the map
+    if(snork){
+      var gw=cv.width,gh=cv.height;var ug=ctx.createLinearGradient(0,0,0,gh);ug.addColorStop(0,'#1aa3d4');ug.addColorStop(1,'#07406a');ctx.fillStyle=ug;ctx.fillRect(0,0,gw,gh);
+      for(var rb=0;rb<26;rb++){var bx=((rb*97+tick*.4)%gw),by=gh-((tick*.8+rb*53)%gh);ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(bx,by,2+rb%3,0,7);ctx.fill()}
+      ctx.fillStyle='#14507a';ctx.fillRect(0,gh*.82,gw,gh*.18);
+      for(var cr=0;cr<14;cr++){ctx.fillStyle=['#ff8fa3','#ffc26b','#a98bff','#6be3c9'][cr%4];ctx.beginPath();ctx.arc(cr*gw/13,gh*.83,18+(cr%3)*8,Math.PI,0);ctx.fill()}
+      snork.items.forEach(function(it){if(it.got)return;var px=it.x/100*gw,py=it.y/100*gh;if(it.kind==='fish'){ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.ellipse(px,py,22,11,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(px-22,py);ctx.lineTo(px-36,py-10);ctx.lineTo(px-36,py+10);ctx.fill();ctx.fillStyle='#222';ctx.fillRect(px+10,py-3,3,3)}else if(it.kind==='coral'){ctx.fillStyle='#ff6f91';ctx.beginPath();ctx.arc(px,py,16,0,7);ctx.arc(px+12,py+6,12,0,7);ctx.arc(px-12,py+6,12,0,7);ctx.fill()}else{ctx.fillStyle='#4a9a5a';ctx.beginPath();ctx.ellipse(px,py,26,17,0,0,7);ctx.fill();ctx.fillStyle='#7bc47f';ctx.beginPath();ctx.arc(px+24,py-4,8,0,7);ctx.fill()}});
+      ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(gw/2,gh/2,Math.min(gw,gh)*.09,0,7);ctx.stroke();
+      ctx.fillStyle='#fff';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.fillText('SNORKELING - spotted: '+snork.found+' - press E or tap when something is in the ring',gw/2,34);ctx.fillText('Time left: '+Math.ceil((snork.max-snork.t)/60)+'s',gw/2,60);ctx.textAlign='left';
+    }
     // time of day: warm light at the in-between, blue at night
     var day=dayLight(),dark=1-day;
     if(day>.3&&day<.75){ctx.fillStyle='rgba(255,150,70,'+(.16*(1-Math.abs(day-.52)/.23))+')';ctx.fillRect(0,0,cv.width,cv.height)}
